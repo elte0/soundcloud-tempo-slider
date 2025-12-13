@@ -1,3 +1,7 @@
+#tm-sc-playcontrols-wrapper {
+    overflow: visible !important;
+}
+
 #tm-sc-rate-ui {
     display: flex;
     justify-content: center;
@@ -21,4 +25,15 @@
     border: 1px solid #ff3300;
     cursor: pointer;
     border-radius: 4px;
+}
+
+#tm-sc-oof {
+    visibility: visible;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: -1;
+    pointer-events: none;
+    width: 100px;
+    height: auto;
 }

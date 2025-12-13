@@ -19,10 +19,23 @@
       "matches": [
         "https://soundcloud.com/*"
       ],
-      "js": ["content.js"],
+      "js": ["page.js"],
       "css": ["style.css"],
       "run_at": "document_start",
       "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://soundcloud.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["images/oof.png"],
+      "matches": ["<all_urls>"]
     }
   ]
 }
