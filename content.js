@@ -1,4 +1,3 @@
-
 function log(...messages) {
     console.log("[soundcloud-tempo-slider]", ...messages)
 }
@@ -42,7 +41,8 @@ function applyRateToAllPlayers() {
     for (const audioElement of soundcloudPlayers) {
         try {
             enforcePlaybackRateOnAudioElement(audioElement)
-        } catch (_) {}
+        } catch (_) {
+        }
     }
 }
 
@@ -78,11 +78,6 @@ function mountSliderIntoPlayControls(playControlsEl) {
     wrap.id = "tm-sc-rate-ui";
     wrap.role = "contentinfo";
     wrap.className = "playControls__elements"
-    wrap.style.cssText = [
-        "display: flex",
-        "justify-content: center",
-        "gap: 10px",
-    ].join(";");
 
     const label = document.createElement("span");
     label.textContent = "Tempo";
@@ -99,29 +94,6 @@ function mountSliderIntoPlayControls(playControlsEl) {
     slider.max = "2";
     slider.step = "0.01";
     slider.value = String(currentRate);
-    slider.style.cssText = [
-        "width:240px",
-        "height:2px",
-        "cursor:pointer",
-        "-webkit-appearance: none",
-        "background: rgba(var(--primary-rgb),.15)",
-
-    ].join(";");
-
-    const style = document.createElement("style");
-    style.textContent = `
-  #tm-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 8px;
-  height: 24px;
-  background: #121212;
-  border: 1px solid #ff3300;
-  cursor: pointer;
-  border-radius: 4px;
-  }
-`;
-    document.head.appendChild(style)
 
 
     function setRate(newRate) {
@@ -133,7 +105,7 @@ function mountSliderIntoPlayControls(playControlsEl) {
         applyRateToAllPlayers();
     }
 
-    slider.addEventListener("input", () => setRate(slider.value), { passive: true });
+    slider.addEventListener("input", () => setRate(slider.value), {passive: true});
 
     wrap.append(label, slider, value);
 
@@ -158,9 +130,8 @@ function waitForPlayControlsAndMount() {
         }
     });
 
-    mo.observe(document.documentElement, { childList: true, subtree: true });
+    mo.observe(document.documentElement, {childList: true, subtree: true});
 }
-
 
 
 log("content.js loaded")

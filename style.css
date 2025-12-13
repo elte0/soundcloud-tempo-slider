@@ -1,0 +1,24 @@
+#tm-sc-rate-ui {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+#tm-slider {
+    width: 240px;
+    height: 2px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    background: rgba(var(--primary-rgb), .15);
+}
+
+#tm-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 8px;
+    height: 24px;
+    background: #121212;
+    border: 1px solid #ff3300;
+    cursor: pointer;
+    border-radius: 4px;
+}
