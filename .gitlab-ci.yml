@@ -26,7 +26,6 @@ package:chrome-extension:
     - EXT_NAME="$(jq -r '.name' "$EXT_DIR/manifest.json" | tr ' /' '__')"
     - EXT_VERSION="$(jq -r '.version' "$EXT_DIR/manifest.json")"
     - OUT="$DIST_DIR/${EXT_NAME}-${EXT_VERSION}.zip"
-
     # package repository content (excluding CI/VCS/dev files)
     - |
       cd "$EXT_DIR"
@@ -44,8 +43,6 @@ package:chrome-extension:
         -x "README*" \
         -x "CHANGELOG*" \
         -x ".gitlab-ci.yml"
-
-    - echo "Created: $OUT"
   artifacts:
     name: "soundcloud-tempo-$CI_COMMIT_REF_SLUG"
     paths:
