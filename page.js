@@ -98,62 +98,73 @@ function setPlaybackRateOnAudioElement(audioElement, playbackRate) {
 function mountSliderIntoPlayControls(playControlsEl) {
     if (!playControlsEl) return;
     if (document.getElementById("tm-sc-rate-ui")) return;
-    const oof = document.createElement("img");
-    oof.src = loadedImages.oofImageURL;
-    oof.style.cssText = `transform: translate(-50%, 0%);`
-    oof.id = "tm-sc-oof";
 
-    const playControlsInner = document.createElement("section")
-    playControlsInner.role = "contentinfo";
-    playControlsInner.className = "playControls__inner";
+    const currentRateRaw = Number(localStorage.getItem(STORAGE_KEY));
+    const initialRate = Number.isFinite(currentRateRaw) ? currentRateRaw : 1;
+    const clampedInitial = Math.max(0.1, Math.min(2, initialRate));
 
     playControlsEl.id = "tm-sc-playcontrols-wrapper";
-    playControlsEl.append(oof)
 
-    const playControlsWrapper = document.createElement("div");
-    playControlsWrapper.className = "playControls__wrapper l-container l-fullwidth";
+    // 1) Build UI with a template string
+    const html = `
+    <img
+      id="tm-sc-oof"
+      src="${loadedImages.oofImageURL}"
+      style="transform: translate(-50%, 0%);"
+      alt=""
+    />
+    <section role="contentinfo" class="playControls__inner">
+      <div class="playControls__wrapper l-container l-fullwidth">
+        <div id="tm-sc-rate-ui" role="contentinfo" class="playControls__elements">
+            <a id="tm-sc-credits" href="https://soundcloud.com/ben-marek-berlin"> 
+                SC TEMPO 0.2
+                <br/>
+                BY BEN MAREK
+            </a>
+            <div id="tm-sc-rate-control">
+              <span>Tempo</span>
+              <input
+                type="range"
+                id="tm-slider"
+                min="0.1"
+                max="2"
+                step="0.01"
+                value="${clampedInitial}"
+              />
+              <span id="tm-rate-value" style="width: 48px;">${clampedInitial.toFixed(2)}×</span>
+            </div>
+        </div>
+      </div>
+    </section>
+  `;
 
+    // Insert at the top (equivalent intent to insertBefore(playControlsInner, firstChild))
+    playControlsEl.insertAdjacentHTML("afterbegin", html);
 
-    const wrap = document.createElement("div");
-    wrap.id = "tm-sc-rate-ui";
-    wrap.role = "contentinfo";
-    wrap.className = "playControls__elements"
-
-    const label = document.createElement("span");
-    label.textContent = "Tempo";
-
-    const currentRate = Number(localStorage.getItem(STORAGE_KEY));
-    const value = document.createElement("span");
-    value.textContent = currentRate.toFixed(2) + "×";
-    value.style.width = "48px";
-
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.id = "tm-slider";
-    slider.min = "0.1";
-    slider.max = "2";
-    slider.step = "0.01";
-    slider.value = String(currentRate);
-
+    // 2) Wire events
+    const slider = playControlsEl.querySelector("#tm-slider");
+    const valueEl = playControlsEl.querySelector("#tm-rate-value");
 
     function setRate(newRate) {
         const r = Number(newRate);
         if (!Number.isFinite(r)) return;
-        const currentRate = Math.max(0.1, Math.min(2, r));
-        localStorage.setItem(STORAGE_KEY, String(currentRate));
-        value.textContent = currentRate.toFixed(2) + "×";
+
+        const rate = Math.max(0.1, Math.min(2, r));
+        localStorage.setItem(STORAGE_KEY, String(rate));
+        valueEl.textContent = rate.toFixed(2) + "×";
         applyRateToAllPlayers();
-        engageOof()
+        engageOof();
     }
 
-    slider.addEventListener("input", () => setRate(slider.value), {passive: true});
-
-    wrap.append(label, slider, value);
-
-    playControlsWrapper.appendChild(wrap);
-    playControlsInner.appendChild(playControlsWrapper);
-    playControlsEl.insertBefore(playControlsInner, playControlsEl.firstChild);
+    slider.addEventListener("input", () => setRate(slider.value), { passive: true });
 }
+
+
+
+
+
+
+
 
 function waitForPlayControlsAndMount() {
     log("waiting for playControls")

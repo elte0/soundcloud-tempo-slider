@@ -3,8 +3,31 @@
 }
 
 #tm-sc-rate-ui {
+    display: grid;
+    grid-template-columns: 1fr 8fr 1fr;
+    align-items: center;
+    /*justify-content: space-between;*/
+}
+
+#tm-sc-credits {
+    grid-column: 1;
+    font-size: 0.75em;
+    line-height: 1.25em;
+    font-weight: bolder;
+    color: var(--font-secondary-color);
+}
+
+#tm-sc-credits:hover {
+    color: var(--font-special-color);
+    text-decoration: none;
+}
+
+#tm-sc-rate-control {
+    grid-column: 2;
+    justify-self: center;
     display: flex;
     justify-content: center;
+    align-items: center;
     gap: 10px;
 }
 
