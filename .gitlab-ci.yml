@@ -29,7 +29,7 @@ package:chrome-extension:
     # package repository content (excluding CI/VCS/dev files)
     - |
       cd "$EXT_DIR"
-      zip -r "../$OUT" . \
+      zip -r "$OUT" . \
         -x "*.git*" \
         -x "*.DS_Store" \
         -x "node_modules/*" \
