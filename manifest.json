@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Soundcloud Tempo Slider",
+  "version": "0.1",
+  "description": "Adds a tempo slider to SoundCloud",
+  "action": {
+    "default_title": "Soundcloud Tempo Slider"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://soundcloud.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://soundcloud.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}
