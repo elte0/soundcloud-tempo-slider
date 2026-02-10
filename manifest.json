@@ -6,11 +6,7 @@
   "action": {
     "default_title": "Soundcloud Tempo Slider"
   },
-  "permissions": [
-    "storage",
-    "activeTab",
-    "scripting"
-  ],
+  "permissions": [],
   "host_permissions": [
     "https://soundcloud.com/*"
   ],
