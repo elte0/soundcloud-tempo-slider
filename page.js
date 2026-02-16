@@ -10,6 +10,14 @@ const loadedImages = {
     oofImageURL: null
 }
 
+const bpmTapperState = {
+    firstTapAt: null,
+    lastTapAt: null,
+    numberOfTaps: null,
+    currentBpm: null,
+    baseBpm: null,
+}
+
 window.addEventListener("message", (event) => {
     if(event.source !== window || event.data?.source !== "soundcloud-tempo-slider") return;
     if(event.data.type === "INIT") {
@@ -117,7 +125,7 @@ function mountSliderIntoPlayControls(playControlsEl) {
       <div class="playControls__wrapper l-container l-fullwidth">
         <div id="tm-sc-rate-ui" role="contentinfo" class="playControls__elements">
             <a id="tm-sc-credits" href="https://soundcloud.com/ben-marek-berlin"> 
-                SC TEMPO 0.2
+                SC TEMPO 0.3
                 <br/>
                 BY BEN MAREK
             </a>
@@ -132,6 +140,7 @@ function mountSliderIntoPlayControls(playControlsEl) {
                 value="${clampedInitial}"
               />
               <span id="tm-rate-value" style="width: 48px;">${clampedInitial.toFixed(2)}×</span>
+              <button id="tm-bpm-tapper">TAP</button>
             </div>
         </div>
       </div>
@@ -144,6 +153,7 @@ function mountSliderIntoPlayControls(playControlsEl) {
     // 2) Wire events
     const slider = playControlsEl.querySelector("#tm-slider");
     const valueEl = playControlsEl.querySelector("#tm-rate-value");
+    const bpmTapper = playControlsEl.querySelector("#tm-bpm-tapper");
 
     function setRate(newRate) {
         const r = Number(newRate);
@@ -152,11 +162,34 @@ function mountSliderIntoPlayControls(playControlsEl) {
         const rate = Math.max(0.1, Math.min(2, r));
         localStorage.setItem(STORAGE_KEY, String(rate));
         valueEl.textContent = rate.toFixed(2) + "×";
+        bpmTapper.textContent = Number(bpmTapperState.baseBpm * rate).toFixed(0) + " BPM";
         applyRateToAllPlayers();
         engageOof();
     }
 
     slider.addEventListener("input", () => setRate(slider.value), { passive: true });
+
+    // 3) Wire BPM tapper
+    bpmTapper.addEventListener("click", () => {
+        const now = new Date();
+        const isNewTapSeries = bpmTapperState.lastTapAt === null || now - bpmTapperState.lastTapAt > 1000;
+        if (isNewTapSeries) {
+            bpmTapperState.firstTapAt = now;
+            bpmTapperState.lastTapAt = now;
+            bpmTapperState.numberOfTaps = 1;
+        } else {
+            bpmTapperState.lastTapAt = now;
+            bpmTapperState.numberOfTaps++;
+            const timeBetweenFirstAndLastTap = now - bpmTapperState.firstTapAt;
+            const averageTimeBetweenTaps = timeBetweenFirstAndLastTap / (bpmTapperState.numberOfTaps - 1);
+            const currentBpm = 60000 / averageTimeBetweenTaps;
+            const currentRate = Number(localStorage.getItem(STORAGE_KEY));
+            const baseBpm = currentBpm / currentRate;
+            bpmTapperState.currentBpm = currentBpm;
+            bpmTapperState.baseBpm = baseBpm;
+        }
+        bpmTapper.textContent = bpmTapperState.currentBpm.toFixed(0) + " BPM";
+    })
 }
 
 

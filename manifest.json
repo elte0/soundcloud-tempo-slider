@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Soundcloud Tempo Slider",
-  "version": "0.2",
+  "version": "0.3",
   "description": "Adds a tempo slider to SoundCloud",
   "action": {
     "default_title": "Soundcloud Tempo Slider"
