@@ -1,8 +1,13 @@
 import {AudioElementState} from "./AudioElementState";
+import {LoggingService} from "../logging/LoggingService";
 
 export class AudioElementService {
-    constructor(private onSoundCloudPlayerAudioElementFound: (audioElement: HTMLAudioElement) => void){
+    constructor(
+        private onSoundCloudPlayerAudioElementFound: (audioElement: HTMLAudioElement) => void,
+        private loggingService: LoggingService
+    ){
         this.onSoundCloudPlayerAudioElementFound = onSoundCloudPlayerAudioElementFound;
+        this.loggingService = loggingService;
     }
 
     private state = new AudioElementState()
@@ -19,6 +24,7 @@ export class AudioElementService {
     }
 
     run() {
+        this.loggingService.log("intercepting createElement")
         Document.prototype.createElement = this.createCreateElementInterceptor(this.handleAudioElement.bind(this));
     }
 
@@ -34,7 +40,6 @@ export class AudioElementService {
     }
 
     private handleAudioElement(audioElement: HTMLAudioElement) {
-        // Immediately register and notify for any created HTMLAudioElement
         this.addAudioElement(audioElement);
         this.onSoundCloudPlayerAudioElementFound(audioElement);
     }
