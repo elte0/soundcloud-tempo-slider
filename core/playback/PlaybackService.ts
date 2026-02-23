@@ -1,7 +1,7 @@
 import {LoggingService} from "../logging/LoggingService";
 import {AudioElementRepository} from "../audioElement/AudioElementRepository";
 
-export const STORAGE_KEY = "tm_sc_playbackRate";
+export const STORAGE_KEY = "sc_tempo_playbackRate";
 
 export class PlaybackService {
     constructor(

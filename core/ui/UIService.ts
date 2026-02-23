@@ -39,12 +39,12 @@ export class UIService {
 
     private mountSliderIntoPlayControls(playControlsEl: HTMLElement) {
         if (!playControlsEl) return;
-        if (document.getElementById("tm-sc-rate-ui")) return;
+        if (document.getElementById("sc-tempo-rate-ui")) return;
 
         const currentRate = this.playbackService.getCurrentRate();
         const clampedInitial = Math.max(0.1, Math.min(2, currentRate));
 
-        playControlsEl.id = "tm-sc-playcontrols-wrapper";
+        playControlsEl.id = "sc-tempo-playcontrols-wrapper";
         playControlsEl.insertAdjacentHTML("afterbegin", this.getTemplate(clampedInitial));
 
         this.wireSlider(playControlsEl);
@@ -54,31 +54,31 @@ export class UIService {
     private getTemplate(initialRate: number): string {
         return `
     <img
-      id="tm-sc-oof"
+      id="sc-tempo-oof"
       src="${this.loadedImages.oofImageURL}"
       style="transform: translate(-50%, 0%);"
       alt=""
     />
     <section role="contentinfo" class="playControls__inner">
       <div class="playControls__wrapper l-container l-fullwidth">
-        <div id="tm-sc-rate-ui" role="contentinfo" class="playControls__elements">
-            <a id="tm-sc-credits" href="https://soundcloud.com/ben-marek-berlin"> 
+        <div id="sc-tempo-rate-ui" role="contentinfo" class="playControls__elements">
+            <a id="sc-tempo-credits" href="https://soundcloud.com/ben-marek-berlin"> 
                 SC TEMPO 0.3
                 <br/>
                 BY BEN MAREK
             </a>
-            <div id="tm-sc-rate-control">
+            <div id="sc-tempo-rate-control">
               <span>Tempo</span>
               <input
                 type="range"
-                id="tm-slider"
+                id="sc-tempo-slider"
                 min="0.1"
                 max="2"
                 step="0.01"
                 value="${initialRate}"
               />
-              <span id="tm-rate-value" style="width: 48px;">${initialRate.toFixed(2)}×</span>
-              <button id="tm-bpm-tapper">TAP</button>
+              <span id="sc-tempo-rate-value" style="width: 48px;">${initialRate.toFixed(2)}×</span>
+              <button id="sc-tempo-bpm-tapper">TAP</button>
             </div>
         </div>
       </div>
@@ -87,9 +87,9 @@ export class UIService {
     }
 
     private wireSlider(container: HTMLElement) {
-        const slider = container.querySelector("#tm-slider") as HTMLInputElement;
-        const valueEl = container.querySelector("#tm-rate-value") as HTMLElement;
-        const bpmTapper = container.querySelector("#tm-bpm-tapper") as HTMLElement;
+        const slider = container.querySelector("#sc-tempo-slider") as HTMLInputElement;
+        const valueEl = container.querySelector("#sc-tempo-rate-value") as HTMLElement;
+        const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLElement;
 
         const setRate = (newRate: string) => {
             const r = Number(newRate);
@@ -110,7 +110,7 @@ export class UIService {
     }
 
     private wireBpmTapper(container: HTMLElement) {
-        const bpmTapper = container.querySelector("#tm-bpm-tapper") as HTMLElement;
+        const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLElement;
         bpmTapper.addEventListener("click", () => {
             this.bpmTapperService.tap();
             const currentBpm = this.bpmTapperService.getCurrentBpm();
@@ -122,7 +122,7 @@ export class UIService {
 
     private engageOof() {
         const currentRate = this.playbackService.getCurrentRate();
-        const oof = document.getElementById("tm-sc-oof");
+        const oof = document.getElementById("sc-tempo-oof");
         if (oof) {
             const translateY = -75 * this.oofTranslateY(currentRate);
             this.loggingService.log(translateY, currentRate)

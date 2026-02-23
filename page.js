@@ -2,7 +2,7 @@ function log(...messages) {
     console.log("[soundcloud-tempo-slider]", ...messages)
 }
 
-const STORAGE_KEY = "tm_sc_playbackRate";
+const STORAGE_KEY = "sc_tempo_playbackRate";
 
 const soundcloudPlayers = new Set();
 
@@ -80,7 +80,7 @@ function oofTranslateY(rate) {
 
 function engageOof() {
     const currentRate = Number(localStorage.getItem(STORAGE_KEY));
-    const oof = document.getElementById("tm-sc-oof");
+    const oof = document.getElementById("sc-tempo-oof");
     const translateY = -75 * oofTranslateY(currentRate);
 
     log(translateY, currentRate)
@@ -105,42 +105,42 @@ function setPlaybackRateOnAudioElement(audioElement, playbackRate) {
 
 function mountSliderIntoPlayControls(playControlsEl) {
     if (!playControlsEl) return;
-    if (document.getElementById("tm-sc-rate-ui")) return;
+    if (document.getElementById("sc-tempo-rate-ui")) return;
 
     const currentRateRaw = Number(localStorage.getItem(STORAGE_KEY));
     const initialRate = Number.isFinite(currentRateRaw) ? currentRateRaw : 1;
     const clampedInitial = Math.max(0.1, Math.min(2, initialRate));
 
-    playControlsEl.id = "tm-sc-playcontrols-wrapper";
+    playControlsEl.id = "sc-tempo-playcontrols-wrapper";
 
     // 1) Build UI with a template string
     const html = `
     <img
-      id="tm-sc-oof"
+      id="sc-tempo-oof"
       src="${loadedImages.oofImageURL}"
       style="transform: translate(-50%, 0%);"
       alt=""
     />
     <section role="contentinfo" class="playControls__inner">
       <div class="playControls__wrapper l-container l-fullwidth">
-        <div id="tm-sc-rate-ui" role="contentinfo" class="playControls__elements">
-            <a id="tm-sc-credits" href="https://soundcloud.com/ben-marek-berlin"> 
+        <div id="sc-tempo-rate-ui" role="contentinfo" class="playControls__elements">
+            <a id="sc-tempo-credits" href="https://soundcloud.com/ben-marek-berlin"> 
                 SC TEMPO 0.3
                 <br/>
                 BY BEN MAREK
             </a>
-            <div id="tm-sc-rate-control">
+            <div id="sc-tempo-rate-control">
               <span>Tempo</span>
               <input
                 type="range"
-                id="tm-slider"
+                id="sc-tempo-slider"
                 min="0.1"
                 max="2"
                 step="0.01"
                 value="${clampedInitial}"
               />
-              <span id="tm-rate-value" style="width: 48px;">${clampedInitial.toFixed(2)}×</span>
-              <button id="tm-bpm-tapper">TAP</button>
+              <span id="sc-tempo-rate-value" style="width: 48px;">${clampedInitial.toFixed(2)}×</span>
+              <button id="sc-tempo-bpm-tapper">TAP</button>
             </div>
         </div>
       </div>
@@ -151,9 +151,9 @@ function mountSliderIntoPlayControls(playControlsEl) {
     playControlsEl.insertAdjacentHTML("afterbegin", html);
 
     // 2) Wire events
-    const slider = playControlsEl.querySelector("#tm-slider");
-    const valueEl = playControlsEl.querySelector("#tm-rate-value");
-    const bpmTapper = playControlsEl.querySelector("#tm-bpm-tapper");
+    const slider = playControlsEl.querySelector("#sc-tempo-slider");
+    const valueEl = playControlsEl.querySelector("#sc-tempo-rate-value");
+    const bpmTapper = playControlsEl.querySelector("#sc-tempo-bpm-tapper");
 
     function setRate(newRate) {
         const r = Number(newRate);

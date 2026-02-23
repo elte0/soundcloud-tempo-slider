@@ -1,15 +1,15 @@
-#tm-sc-playcontrols-wrapper {
+#sc-tempo-playcontrols-wrapper {
     overflow: visible !important;
 }
 
-#tm-sc-rate-ui {
+#sc-tempo-rate-ui {
     display: grid;
     grid-template-columns: 1fr 8fr 1fr;
     align-items: center;
     /*justify-content: space-between;*/
 }
 
-#tm-sc-credits {
+#sc-tempo-credits {
     grid-column: 1;
     font-size: 0.75em;
     line-height: 1.25em;
@@ -17,12 +17,12 @@
     color: var(--font-secondary-color);
 }
 
-#tm-sc-credits:hover {
+#sc-tempo-credits:hover {
     color: var(--font-special-color);
     text-decoration: none;
 }
 
-#tm-sc-rate-control {
+#sc-tempo-rate-control {
     grid-column: 2;
     justify-self: center;
     display: flex;
@@ -31,7 +31,7 @@
     gap: 10px;
 }
 
-#tm-slider {
+#sc-tempo-slider {
     width: 240px;
     height: 2px;
     cursor: pointer;
@@ -39,7 +39,7 @@
     background: rgba(var(--primary-rgb), .15);
 }
 
-#tm-slider::-webkit-slider-thumb {
+#sc-tempo-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     width: 8px;
@@ -50,7 +50,7 @@
     border-radius: 4px;
 }
 
-#tm-sc-oof {
+#sc-tempo-oof {
     visibility: visible;
     position: absolute;
     top: 0;
@@ -61,7 +61,7 @@
     height: auto;
 }
 
-#tm-bpm-tapper {
+#sc-tempo-bpm-tapper {
     border: 1px solid var(--font-special-color);
     background: #121212;
     border-radius: 4px;
@@ -72,11 +72,11 @@
     font-weight: bolder;
 }
 
-#tm-bpm-tapper:hover {
+#sc-tempo-bpm-tapper:hover {
     color: var(--font-special-color);
 }
 
-#tm-bpm-tapper:active {
+#sc-tempo-bpm-tapper:active {
     color: #121212;
     background: var(--font-special-color);
 }
