@@ -1,21 +1,23 @@
 import {LoggingService} from "../logging/LoggingService";
-import {AudioElementService} from "../audioElement/AudioElementService";
+import {AudioElementRepository} from "../audioElement/AudioElementRepository";
 
 export const STORAGE_KEY = "tm_sc_playbackRate";
 
 export class PlaybackService {
     constructor(
         private loggingService: LoggingService,
-        private audioElementsProvider: AudioElementService
-    ) {}
+        private audioElementsRepository: AudioElementRepository
+    ) {
+        this.audioElementsRepository.onElementAdded(element => this.addAudioElement(element));
+    }
 
-    addAudioElement(audioElement: HTMLAudioElement) {
+    private addAudioElement(audioElement: HTMLAudioElement) {
         // Do not keep internal state; just enforce behavior on the provided element
         this.enforcePlaybackRateOnAudioElement(audioElement);
     }
 
-    applyRateToAllPlayers() {
-        const elements = this.audioElementsProvider.getAudioElements();
+    private applyRateToAllPlayers() {
+        const elements = this.audioElementsRepository.getAll();
         for (const audioElement of elements) {
             try {
                 this.enforcePlaybackRateOnAudioElement(audioElement);
@@ -25,7 +27,7 @@ export class PlaybackService {
         }
     }
 
-    enforcePlaybackRateOnAudioElement(audioElement: HTMLAudioElement) {
+    private enforcePlaybackRateOnAudioElement(audioElement: HTMLAudioElement) {
         const currentRate = this.getCurrentRate();
         this.setPlaybackRateOnAudioElement(audioElement, currentRate);
 

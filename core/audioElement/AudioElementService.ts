@@ -1,27 +1,22 @@
-import {AudioElementState} from "./AudioElementState";
 import {LoggingService} from "../logging/LoggingService";
+import {AudioElementRepository} from "./AudioElementRepository";
 
 export class AudioElementService {
     constructor(
-        private onSoundCloudPlayerAudioElementFound: (audioElement: HTMLAudioElement) => void,
+        private repository: AudioElementRepository,
         private loggingService: LoggingService
     ){
-        this.onSoundCloudPlayerAudioElementFound = onSoundCloudPlayerAudioElementFound;
+        this.repository = repository;
         this.loggingService = loggingService;
     }
-
-    private state = new AudioElementState()
 
     /**
      * State
      */
     private addAudioElement(audioElement: HTMLAudioElement) {
-        this.state.audioElements.push(audioElement);
+        this.repository.add(audioElement);
     }
 
-    getAudioElements(): HTMLAudioElement[] {
-        return this.state.audioElements;
-    }
 
     run() {
         this.loggingService.log("intercepting createElement")
@@ -40,7 +35,7 @@ export class AudioElementService {
     }
 
     private handleAudioElement(audioElement: HTMLAudioElement) {
+        this.loggingService.log("found soundcloud player audio element", audioElement);
         this.addAudioElement(audioElement);
-        this.onSoundCloudPlayerAudioElementFound(audioElement);
     }
 }
