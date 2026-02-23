@@ -45,8 +45,14 @@ export class UIService {
         const clampedInitial = Math.max(0.1, Math.min(2, currentRate));
 
         playControlsEl.id = "tm-sc-playcontrols-wrapper";
+        playControlsEl.insertAdjacentHTML("afterbegin", this.getTemplate(clampedInitial));
 
-        const html = `
+        this.wireSlider(playControlsEl);
+        this.wireBpmTapper(playControlsEl);
+    }
+
+    private getTemplate(initialRate: number): string {
+        return `
     <img
       id="tm-sc-oof"
       src="${this.loadedImages.oofImageURL}"
@@ -69,21 +75,21 @@ export class UIService {
                 min="0.1"
                 max="2"
                 step="0.01"
-                value="${clampedInitial}"
+                value="${initialRate}"
               />
-              <span id="tm-rate-value" style="width: 48px;">${clampedInitial.toFixed(2)}×</span>
+              <span id="tm-rate-value" style="width: 48px;">${initialRate.toFixed(2)}×</span>
               <button id="tm-bpm-tapper">TAP</button>
             </div>
         </div>
       </div>
     </section>
   `;
+    }
 
-        playControlsEl.insertAdjacentHTML("afterbegin", html);
-
-        const slider = playControlsEl.querySelector("#tm-slider") as HTMLInputElement;
-        const valueEl = playControlsEl.querySelector("#tm-rate-value") as HTMLElement;
-        const bpmTapper = playControlsEl.querySelector("#tm-bpm-tapper") as HTMLElement;
+    private wireSlider(container: HTMLElement) {
+        const slider = container.querySelector("#tm-slider") as HTMLInputElement;
+        const valueEl = container.querySelector("#tm-rate-value") as HTMLElement;
+        const bpmTapper = container.querySelector("#tm-bpm-tapper") as HTMLElement;
 
         const setRate = (newRate: string) => {
             const r = Number(newRate);
@@ -92,6 +98,7 @@ export class UIService {
             const rate = Math.max(0.1, Math.min(2, r));
             this.playbackService.setRate(rate);
             valueEl.textContent = rate.toFixed(2) + "×";
+
             const baseBpm = this.bpmTapperService.getBaseBpm();
             if (baseBpm !== null) {
                 bpmTapper.textContent = Math.round(baseBpm * rate) + " BPM";
@@ -100,7 +107,10 @@ export class UIService {
         }
 
         slider.addEventListener("input", () => setRate(slider.value), { passive: true });
+    }
 
+    private wireBpmTapper(container: HTMLElement) {
+        const bpmTapper = container.querySelector("#tm-bpm-tapper") as HTMLElement;
         bpmTapper.addEventListener("click", () => {
             this.bpmTapperService.tap();
             const currentBpm = this.bpmTapperService.getCurrentBpm();
