@@ -2,6 +2,8 @@ import {BpmTapperState} from "./BpmTapperState";
 import {PlaybackService} from "../playback/PlaybackService";
 
 export class BpmTapperService {
+    private static readonly TAP_TIMEOUT_MS = 1000;
+
     private state: BpmTapperState = {
         firstTapAt: null,
         lastTapAt: null,
@@ -14,24 +16,35 @@ export class BpmTapperService {
 
     tap() {
         const now = new Date();
-        const isNewTapSeries = this.state.lastTapAt === null || (now.getTime() - this.state.lastTapAt.getTime()) > 1000;
         
-        if (isNewTapSeries) {
-            this.state.firstTapAt = now;
-            this.state.lastTapAt = now;
-            this.state.numberOfTaps = 1;
+        if (this.isNewTapSeries(now)) {
+            this.startNewTapSeries(now);
         } else {
-            this.state.lastTapAt = now;
-            if (this.state.numberOfTaps !== null) {
-                this.state.numberOfTaps++;
-                const timeBetweenFirstAndLastTap = now.getTime() - this.state.firstTapAt!.getTime();
-                const averageTimeBetweenTaps = timeBetweenFirstAndLastTap / (this.state.numberOfTaps - 1);
-                const currentBpm = 60000 / averageTimeBetweenTaps;
-                const currentRate = this.playbackService.getCurrentRate();
-                const baseBpm = currentBpm / currentRate;
-                this.state.currentBpm = currentBpm;
-                this.state.baseBpm = baseBpm;
-            }
+            this.updateTapSeries(now);
+        }
+    }
+
+    private isNewTapSeries(now: Date): boolean {
+        return this.state.lastTapAt === null || (now.getTime() - this.state.lastTapAt.getTime()) > BpmTapperService.TAP_TIMEOUT_MS;
+    }
+
+    private startNewTapSeries(now: Date) {
+        this.state.firstTapAt = now;
+        this.state.lastTapAt = now;
+        this.state.numberOfTaps = 1;
+    }
+
+    private updateTapSeries(now: Date) {
+        this.state.lastTapAt = now;
+        if (this.state.numberOfTaps !== null) {
+            this.state.numberOfTaps++;
+            const timeBetweenFirstAndLastTap = now.getTime() - this.state.firstTapAt!.getTime();
+            const averageTimeBetweenTaps = timeBetweenFirstAndLastTap / (this.state.numberOfTaps - 1);
+            const currentBpm = 60000 / averageTimeBetweenTaps;
+            const currentRate = this.playbackService.getCurrentRate();
+            const baseBpm = currentBpm / currentRate;
+            this.state.currentBpm = currentBpm;
+            this.state.baseBpm = baseBpm;
         }
     }
 
