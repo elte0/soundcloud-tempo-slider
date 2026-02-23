@@ -28,6 +28,7 @@ const config = (browser: 'chrome' | 'firefox'): webpack.Configuration => ({
       patterns: [
         { from: `${browser}/manifest.json`, to: 'manifest.json' },
         { from: 'style.css', to: 'style.css' },
+        { from: 'content.js', to: 'content.js', noErrorOnMissing: true },
         { from: 'images', to: 'images', noErrorOnMissing: true },
       ],
     }),

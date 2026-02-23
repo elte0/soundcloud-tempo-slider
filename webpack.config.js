@@ -27,6 +27,7 @@ const config = (browser) => ({
       patterns: [
         { from: `${browser}/manifest.json`, to: 'manifest.json' },
         { from: 'style.css', to: 'style.css' },
+        { from: 'content.js', to: 'content.js' },
         { from: 'images', to: 'images', noErrorOnMissing: true },
       ],
     }),

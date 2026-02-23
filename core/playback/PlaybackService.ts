@@ -1,0 +1,54 @@
+import {LoggingService} from "../logging/LoggingService";
+import {AudioElementService} from "../audioElement/AudioElementService";
+
+export const STORAGE_KEY = "tm_sc_playbackRate";
+
+export class PlaybackService {
+    constructor(
+        private loggingService: LoggingService,
+        private audioElementsProvider: AudioElementService
+    ) {}
+
+    addAudioElement(audioElement: HTMLAudioElement) {
+        // Do not keep internal state; just enforce behavior on the provided element
+        this.enforcePlaybackRateOnAudioElement(audioElement);
+    }
+
+    applyRateToAllPlayers() {
+        const elements = this.audioElementsProvider.getAudioElements();
+        for (const audioElement of elements) {
+            try {
+                this.enforcePlaybackRateOnAudioElement(audioElement);
+            } catch (_) {
+                // Ignore errors (element might be detached or invalid)
+            }
+        }
+    }
+
+    enforcePlaybackRateOnAudioElement(audioElement: HTMLAudioElement) {
+        const currentRate = this.getCurrentRate();
+        this.setPlaybackRateOnAudioElement(audioElement, currentRate);
+
+        const onPlay = () => {
+            const latestRate = this.getCurrentRate();
+            this.setPlaybackRateOnAudioElement(audioElement, latestRate);
+        };
+
+        audioElement.addEventListener("play", onPlay, {passive: true});
+    }
+
+    private setPlaybackRateOnAudioElement(audioElement: HTMLAudioElement, playbackRate: number) {
+        audioElement.playbackRate = playbackRate;
+        (audioElement as any).preservesPitch = false;
+    }
+
+    getCurrentRate(): number {
+        const currentRateRaw = Number(localStorage.getItem(STORAGE_KEY));
+        return Number.isFinite(currentRateRaw) ? currentRateRaw : 1;
+    }
+
+    setRate(rate: number) {
+        localStorage.setItem(STORAGE_KEY, String(rate));
+        this.applyRateToAllPlayers();
+    }
+}
