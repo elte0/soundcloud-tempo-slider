@@ -21,6 +21,173 @@ export class AudioElementService {
     run() {
         this.loggingService.log("intercepting createElement")
         Document.prototype.createElement = this.createCreateElementInterceptor(this.handleAudioElement.bind(this));
+        this.interceptObjectURL();
+        this.interceptMediaSource();
+        this.interceptFetch();
+        this.interceptXHR();
+        this.setupSegmentCollection();
+    }
+
+    private segmentBuffers: ArrayBuffer[] = [];
+    private latestPlaylistUrl: string | null = null;
+
+    private setupSegmentCollection() {
+        (window as any).isCollectingSegments = false;
+        (window as any).downloadAudio = async () => {
+            if (!this.latestPlaylistUrl) {
+                this.loggingService.log("No playlist URL found. Try playing a track.");
+                alert("No playlist URL found. Please start playing a track first.");
+                return;
+            }
+
+            try {
+                this.loggingService.log(`Fetching playlist: ${this.latestPlaylistUrl}`);
+                const response = await fetch(this.latestPlaylistUrl);
+                const text = await response.text();
+                
+                // Simple M3U8 parsing for segment URLs and init segments
+                const lines = text.split('\n');
+                const baseUrl = this.latestPlaylistUrl.substring(0, this.latestPlaylistUrl.lastIndexOf('/') + 1);
+                const segmentUrls: string[] = [];
+                let initSegmentUrl: string | null = null;
+
+                for (let line of lines) {
+                    line = line.trim();
+                    if (!line) continue;
+
+                    if (line.startsWith('#EXT-X-MAP:URI=')) {
+                        // Extract URI from #EXT-X-MAP:URI="init.mp4"
+                        const match = line.match(/URI="([^"]+)"/);
+                        if (match && match[1]) {
+                            const uri = match[1];
+                            initSegmentUrl = uri.startsWith('http') ? uri : baseUrl + uri;
+                        }
+                    } else if (!line.startsWith('#')) {
+                        if (line.startsWith('http')) {
+                            segmentUrls.push(line);
+                        } else {
+                            segmentUrls.push(baseUrl + line);
+                        }
+                    }
+                }
+
+                if (segmentUrls.length === 0) {
+                    this.loggingService.log("No segments found in playlist.");
+                    return;
+                }
+
+                this.loggingService.log(`Downloading ${segmentUrls.length} segments${initSegmentUrl ? ' (including init segment)' : ''}...`);
+                const buffers: ArrayBuffer[] = [];
+                
+                // To keep track of progress for UI if needed
+                (window as any).downloadProgress = 0;
+
+                // Download init segment first if it exists
+                if (initSegmentUrl) {
+                    this.loggingService.log("Downloading initialization segment...");
+                    const initRes = await fetch(initSegmentUrl);
+                    const initBuf = await initRes.arrayBuffer();
+                    buffers.push(initBuf);
+                }
+
+                for (let i = 0; i < segmentUrls.length; i++) {
+                    const segRes = await fetch(segmentUrls[i]);
+                    const segBuf = await segRes.arrayBuffer();
+                    buffers.push(segBuf);
+                    (window as any).downloadProgress = Math.round(((i + 1) / segmentUrls.length) * 100);
+                    if (i % 5 === 0) this.loggingService.log(`Progress: ${(window as any).downloadProgress}%`);
+                }
+
+                this.loggingService.log("Merging segments and triggering download...");
+                const blob = new Blob(buffers, { type: 'audio/mp4' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'soundcloud_full_audio.m4a';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                this.loggingService.log("Download complete.");
+                (window as any).downloadProgress = null;
+            } catch (error) {
+                this.loggingService.log("Full download failed:", error);
+                alert("Full download failed. See console for details.");
+                (window as any).downloadProgress = null;
+            }
+        };
+    }
+
+    private interceptFetch() {
+        const originalFetch = window.fetch;
+        const self = this;
+        window.fetch = function(...args: any[]) {
+            const url = typeof args[0] === 'string' ? args[0] : args[0].url;
+            if (url.includes("playlist.m3u8")) {
+                self.loggingService.log("Captured playlist URL:", url);
+                self.latestPlaylistUrl = url;
+                self.segmentBuffers = [];
+                (window as any).isCollectingSegments = true;
+            }
+            if (url.includes(".mp3") || url.includes(".m4a") || url.includes(".ogg") || url.includes("cf-hls")) {
+                self.loggingService.log("Fetch request for audio-related URL:", url);
+            }
+            return originalFetch.apply(this, args);
+        };
+    }
+
+    private interceptXHR() {
+        const originalOpen = XMLHttpRequest.prototype.open;
+        const self = this;
+        XMLHttpRequest.prototype.open = function(method: string, url: string | URL, ...args: any[]) {
+            const urlString = url.toString();
+            if (urlString.includes("playlist.m3u8")) {
+                self.loggingService.log("Captured playlist URL via XHR:", urlString);
+                self.latestPlaylistUrl = urlString;
+                self.segmentBuffers = [];
+                (window as any).isCollectingSegments = true;
+            }
+            if (urlString.includes(".mp3") || urlString.includes(".m4a") || urlString.includes(".ogg") || urlString.includes("cf-hls")) {
+                self.loggingService.log("XHR request for audio-related URL:", urlString);
+            }
+            return originalOpen.call(this, method, url, ...args);
+        } as any;
+    }
+
+    private interceptObjectURL() {
+        const originalCreateObjectURL = URL.createObjectURL;
+        const self = this;
+        URL.createObjectURL = function(obj: any) {
+            const url = originalCreateObjectURL.call(this, obj);
+            self.loggingService.log("URL.createObjectURL created:", url, "from object:", obj);
+            if (obj instanceof MediaSource) {
+                self.loggingService.log("Blob URL created from MediaSource. This suggests fragmented loading (HLS/DASH).");
+            }
+            return url;
+        };
+    }
+
+    private interceptMediaSource() {
+        const originalAddSourceBuffer = MediaSource.prototype.addSourceBuffer;
+        const self = this;
+        MediaSource.prototype.addSourceBuffer = function(mime: string) {
+            const buffer = originalAddSourceBuffer.call(this, mime);
+            self.loggingService.log("MediaSource.addSourceBuffer called with mime:", mime);
+            
+            const originalAppendBuffer = buffer.appendBuffer;
+            buffer.appendBuffer = function(data: BufferSource) {
+                const actualData = data instanceof ArrayBuffer ? data : (data as any).buffer;
+                if (actualData instanceof ArrayBuffer) {
+                    self.loggingService.log("SourceBuffer.appendBuffer called with data size:", actualData.byteLength);
+                    // Collect segment data. 
+                    self.segmentBuffers.push(actualData.slice(0)); 
+                    (window as any).isCollectingSegments = true;
+                }
+                return originalAppendBuffer.call(this, data);
+            };
+            
+            return buffer;
+        };
     }
 
     private createCreateElementInterceptor(audioElementHandler: (audioElement: HTMLAudioElement) => void): typeof Document.prototype.createElement {
@@ -36,6 +203,55 @@ export class AudioElementService {
 
     private handleAudioElement(audioElement: HTMLAudioElement) {
         this.loggingService.log("found soundcloud player audio element", audioElement);
+
+        const logState = (event: string) => {
+            this.loggingService.log(`audio event: ${event}`, {
+                src: audioElement.src,
+                currentSrc: audioElement.currentSrc,
+                readyState: audioElement.readyState,
+                networkState: audioElement.networkState,
+                autoplay: audioElement.autoplay,
+                preload: audioElement.preload,
+                crossOrigin: audioElement.crossOrigin
+            });
+        };
+
+        const events = ["loadstart", "play", "playing", "canplay", "loadedmetadata", "loadeddata", "srcChange"];
+        events.forEach(event => {
+            audioElement.addEventListener(event, () => {
+                logState(event);
+            });
+        });
+
+        // Intercept src property
+        const originalSrc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
+        if (originalSrc && originalSrc.set) {
+            const self = this;
+            Object.defineProperty(audioElement, 'src', {
+                get() {
+                    return originalSrc.get?.call(this);
+                },
+                set(value) {
+                    self.loggingService.log("audio element src set", value);
+                    originalSrc.set?.call(this, value);
+                    logState("srcChange");
+                },
+                configurable: true,
+                enumerable: true
+            });
+        }
+
+        // Monitor attribute changes
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.type === 'attributes' && (mutation.attributeName === 'src' || mutation.attributeName === 'currentSrc')) {
+                    this.loggingService.log(`attribute ${mutation.attributeName} changed`, audioElement.getAttribute(mutation.attributeName!));
+                    logState("attributeChange");
+                }
+            });
+        });
+        observer.observe(audioElement, { attributes: true });
+
         this.addAudioElement(audioElement);
     }
 }

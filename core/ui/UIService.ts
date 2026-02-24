@@ -49,6 +49,7 @@ export class UIService {
 
         this.wireSlider(playControlsEl);
         this.wireBpmTapper(playControlsEl);
+        this.wireDownloadButton(playControlsEl);
         this.engageOof();
     }
 
@@ -80,6 +81,7 @@ export class UIService {
               />
               <span id="sc-tempo-rate-value" style="width: 48px;">${initialRate.toFixed(2)}×</span>
               <button id="sc-tempo-bpm-tapper">TAP</button>
+              <button id="sc-tempo-download" style="margin-left: 8px; display: none;">Download Audio</button>
             </div>
         </div>
       </div>
@@ -119,6 +121,41 @@ export class UIService {
                 bpmTapper.textContent = Math.round(currentBpm) + " BPM";
             }
         });
+    }
+
+    private wireDownloadButton(container: HTMLElement) {
+        const downloadBtn = container.querySelector("#sc-tempo-download") as HTMLElement;
+        const originalText = downloadBtn.textContent;
+
+        downloadBtn.addEventListener("click", () => {
+            if ((window as any).downloadAudio) {
+                (window as any).downloadAudio();
+            } else {
+                this.loggingService.log("Download function not available yet.");
+            }
+        });
+
+        // Show button and update text based on progress
+        setInterval(() => {
+            const isCollecting = (window as any).isCollectingSegments;
+            const progress = (window as any).downloadProgress;
+
+            if (isCollecting || progress !== undefined) {
+                downloadBtn.style.display = "inline-block";
+            } else {
+                downloadBtn.style.display = "none";
+            }
+
+            if (progress !== undefined && progress !== null) {
+                downloadBtn.textContent = `Downloading ${progress}%...`;
+                downloadBtn.style.pointerEvents = "none";
+                downloadBtn.style.opacity = "0.7";
+            } else {
+                downloadBtn.textContent = originalText;
+                downloadBtn.style.pointerEvents = "auto";
+                downloadBtn.style.opacity = "1";
+            }
+        }, 1000);
     }
 
     private engageOof() {
