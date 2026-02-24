@@ -49,6 +49,7 @@ export class UIService {
 
         this.wireSlider(playControlsEl);
         this.wireBpmTapper(playControlsEl);
+        this.engageOof();
     }
 
     private getTemplate(initialRate: number): string {

@@ -1,11 +1,12 @@
 import * as path from 'path';
 import * as webpack from 'webpack';
-import CopyPlugin from 'copy-webpack-plugin';
+import * as CopyPlugin from 'copy-webpack-plugin';
 
 const config = (browser: 'chrome' | 'firefox'): webpack.Configuration => ({
   mode: 'production',
   entry: {
     page: `./${browser}/page.ts`,
+    content: `./${browser}/content.ts`,
   },
   output: {
     path: path.resolve(__dirname, 'dist', browser),
@@ -27,9 +28,8 @@ const config = (browser: 'chrome' | 'firefox'): webpack.Configuration => ({
     new CopyPlugin({
       patterns: [
         { from: `${browser}/manifest.json`, to: 'manifest.json' },
-        { from: 'style.css', to: 'style.css' },
-        { from: 'content.js', to: 'content.js', noErrorOnMissing: true },
-        { from: 'images', to: 'images', noErrorOnMissing: true },
+        { from: 'core/styles/style.css', to: 'style.css' },
+        { from: 'core/images', to: 'images', noErrorOnMissing: true },
       ],
     }),
   ],

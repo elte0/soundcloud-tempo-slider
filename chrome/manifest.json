@@ -28,5 +28,11 @@
       "run_at": "document_start",
       "world": "MAIN"
     }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["images/oof.png"],
+      "matches": ["https://soundcloud.com/*"]
+    }
   ]
 }

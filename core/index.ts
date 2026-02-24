@@ -29,6 +29,11 @@ export function runSoundCloudTempoSlider() {
         }
     });
 
+    window.postMessage({
+        source: "soundcloud-tempo-slider",
+        type: "READY"
+    }, "*");
+
     /**
      * Run
      */
