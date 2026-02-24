@@ -27,6 +27,16 @@ export class PlaybackService {
         }
     }
 
+    private onPlayListeners: (() => void)[] = [];
+
+    onPlay(callback: () => void) {
+        this.onPlayListeners.push(callback);
+    }
+
+    private notifyOnPlay() {
+        this.onPlayListeners.forEach(listener => listener());
+    }
+
     private enforcePlaybackRateOnAudioElement(audioElement: HTMLAudioElement) {
         const currentRate = this.getCurrentRate();
         this.setPlaybackRateOnAudioElement(audioElement, currentRate);
@@ -34,6 +44,7 @@ export class PlaybackService {
         const onPlay = () => {
             const latestRate = this.getCurrentRate();
             this.setPlaybackRateOnAudioElement(audioElement, latestRate);
+            this.notifyOnPlay();
         };
 
         audioElement.addEventListener("play", onPlay, {passive: true});

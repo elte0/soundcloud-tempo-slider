@@ -1,6 +1,7 @@
 import {LoggingService} from "../logging/LoggingService";
 import {PlaybackService} from "../playback/PlaybackService";
 import {BpmTapperService} from "../bpmTapper/BpmTapperService";
+import {BpmAnalyzerService} from "../bpmAnalyzer/BpmAnalyzerService";
 
 export class UIService {
     private loadedImages = {
@@ -10,7 +11,8 @@ export class UIService {
     constructor(
         private playbackService: PlaybackService,
         private loggingService: LoggingService,
-        private bpmTapperService: BpmTapperService
+        private bpmTapperService: BpmTapperService,
+        private bpmAnalyzerService: BpmAnalyzerService
     ) {}
 
     init(oofImageURL: string) {
@@ -49,6 +51,7 @@ export class UIService {
 
         this.wireSlider(playControlsEl);
         this.wireBpmTapper(playControlsEl);
+        this.wireBpmAnalyzer(playControlsEl);
         this.wireDownloadButton(playControlsEl);
         this.engageOof();
     }
@@ -81,6 +84,7 @@ export class UIService {
               />
               <span id="sc-tempo-rate-value" style="width: 48px;">${initialRate.toFixed(2)}×</span>
               <button id="sc-tempo-bpm-tapper">TAP</button>
+              <span id="sc-tempo-bpm-analyzer" style="margin-left: 8px; color: orange; font-weight: bold; min-width: 60px; display: inline-block;"></span>
               <button id="sc-tempo-download" style="margin-left: 8px; display: none;">Download Audio</button>
             </div>
         </div>
@@ -119,6 +123,29 @@ export class UIService {
             const currentBpm = this.bpmTapperService.getCurrentBpm();
             if (currentBpm !== null) {
                 bpmTapper.textContent = Math.round(currentBpm) + " BPM";
+            }
+        });
+    }
+
+    private wireBpmAnalyzer(container: HTMLElement) {
+        const bpmDisplay = container.querySelector("#sc-tempo-bpm-analyzer") as HTMLElement;
+        const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLElement;
+
+        // Reset display on play
+        this.playbackService.onPlay(() => {
+            bpmDisplay.textContent = "Auto: ...";
+            bpmDisplay.style.color = "orange";
+        });
+
+        this.bpmAnalyzerService.onBpmStable((bpm) => {
+            const roundedBpm = Math.round(bpm);
+            bpmDisplay.textContent = `Auto: ${roundedBpm} ✓`;
+            bpmDisplay.style.color = "green";
+            
+            // Also update the tapper button if it hasn't been tapped yet or to sync them
+            if (this.bpmTapperService.getBaseBpm() === null) {
+                const currentRate = this.playbackService.getCurrentRate();
+                bpmTapper.textContent = `${Math.round(roundedBpm * currentRate)} BPM`;
             }
         });
     }

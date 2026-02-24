@@ -30,14 +30,26 @@ export class AudioElementService {
 
     private segmentBuffers: ArrayBuffer[] = [];
     private latestPlaylistUrl: string | null = null;
+    private fullAudioBuffer: ArrayBuffer | null = null;
+    private onFullAudioLoadedListeners: ((buffer: ArrayBuffer) => void)[] = [];
+
+    onFullAudioLoaded(callback: (buffer: ArrayBuffer) => void) {
+        this.onFullAudioLoadedListeners.push(callback);
+    }
+
+    private notifyFullAudioLoaded(buffer: ArrayBuffer) {
+        this.onFullAudioLoadedListeners.forEach(listener => listener(buffer));
+    }
 
     private setupSegmentCollection() {
         (window as any).isCollectingSegments = false;
-        (window as any).downloadAudio = async () => {
+        (window as any).downloadAudio = async (silent: boolean = false) => {
             if (!this.latestPlaylistUrl) {
-                this.loggingService.log("No playlist URL found. Try playing a track.");
-                alert("No playlist URL found. Please start playing a track first.");
-                return;
+                if (!silent) {
+                    this.loggingService.log("No playlist URL found. Try playing a track.");
+                    alert("No playlist URL found. Please start playing a track first.");
+                }
+                return null;
             }
 
             try {
@@ -73,7 +85,7 @@ export class AudioElementService {
 
                 if (segmentUrls.length === 0) {
                     this.loggingService.log("No segments found in playlist.");
-                    return;
+                    return null;
                 }
 
                 this.loggingService.log(`Downloading ${segmentUrls.length} segments${initSegmentUrl ? ' (including init segment)' : ''}...`);
@@ -98,22 +110,43 @@ export class AudioElementService {
                     if (i % 5 === 0) this.loggingService.log(`Progress: ${(window as any).downloadProgress}%`);
                 }
 
-                this.loggingService.log("Merging segments and triggering download...");
-                const blob = new Blob(buffers, { type: 'audio/mp4' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'soundcloud_full_audio.m4a';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                this.loggingService.log("Download complete.");
+                this.loggingService.log("Merging segments...");
+                
+                // Concatenate all ArrayBuffers into one
+                const totalLength = buffers.reduce((acc, buf) => acc + buf.byteLength, 0);
+                const result = new Uint8Array(totalLength);
+                let offset = 0;
+                for (const buf of buffers) {
+                    result.set(new Uint8Array(buf), offset);
+                    offset += buf.byteLength;
+                }
+                
+                this.fullAudioBuffer = result.buffer;
+                this.notifyFullAudioLoaded(this.fullAudioBuffer);
+
+                if (!silent) {
+                    this.loggingService.log("Triggering download...");
+                    const blob = new Blob([this.fullAudioBuffer], { type: 'audio/mp4' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'soundcloud_full_audio.m4a';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    this.loggingService.log("Download complete.");
+                }
+                
                 (window as any).downloadProgress = null;
+                return this.fullAudioBuffer;
             } catch (error) {
                 this.loggingService.log("Full download failed:", error);
-                alert("Full download failed. See console for details.");
+                if (!silent) {
+                    alert("Full download failed. See console for details.");
+                }
                 (window as any).downloadProgress = null;
+                return null;
             }
         };
     }
@@ -127,6 +160,7 @@ export class AudioElementService {
                 self.loggingService.log("Captured playlist URL:", url);
                 self.latestPlaylistUrl = url;
                 self.segmentBuffers = [];
+                self.fullAudioBuffer = null;
                 (window as any).isCollectingSegments = true;
             }
             if (url.includes(".mp3") || url.includes(".m4a") || url.includes(".ogg") || url.includes("cf-hls")) {
@@ -145,6 +179,7 @@ export class AudioElementService {
                 self.loggingService.log("Captured playlist URL via XHR:", urlString);
                 self.latestPlaylistUrl = urlString;
                 self.segmentBuffers = [];
+                self.fullAudioBuffer = null;
                 (window as any).isCollectingSegments = true;
             }
             if (urlString.includes(".mp3") || urlString.includes(".m4a") || urlString.includes(".ogg") || urlString.includes("cf-hls")) {
@@ -203,6 +238,13 @@ export class AudioElementService {
 
     private handleAudioElement(audioElement: HTMLAudioElement) {
         this.loggingService.log("found soundcloud player audio element", audioElement);
+
+        audioElement.addEventListener('play', () => {
+            if (this.latestPlaylistUrl && !this.fullAudioBuffer) {
+                this.loggingService.log("Track started playing, triggering silent download for BPM analysis...");
+                (window as any).downloadAudio(true);
+            }
+        }, { passive: true });
 
         const logState = (event: string) => {
             this.loggingService.log(`audio event: ${event}`, {
