@@ -120,3 +120,13 @@
     border-color: var(--font-secondary-color);
     color: var(--font-secondary-color);
 }
+
+@keyframes sc-tempo-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.sc-tempo-spinner {
+    animation: sc-tempo-spin 1.5s linear infinite;
+    transform-origin: center;
+}

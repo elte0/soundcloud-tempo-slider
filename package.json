@@ -17,6 +17,7 @@
     "webpack-cli": "^4.10.0"
   },
   "dependencies": {
+    "dompurify": "^3.3.2",
     "realtime-bpm-analyzer": "^5.0.1"
   }
 }
