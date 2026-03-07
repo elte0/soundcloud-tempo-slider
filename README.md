@@ -3,34 +3,46 @@
 A browser extension for Chrome and Firefox that adds a tempo/playback rate slider to the SoundCloud player. It allows
 for fine-grained control over the playback speed (from 0.1x to 2.0x) and includes a BPM tapper tool.
 
-## Development Setup
+## Entwicklung und Anweisungen zur Mozilla-Einreichung / Development and Mozilla Submission Instructions
 
-### Prerequisites
+Dieser Abschnitt enthält alle notwendigen Informationen zum Erstellen der Erweiterung und zur Überprüfung ihres Quellcodes, wie es in den Richtlinien für die Mozilla-Add-on-Einreichung gefordert wird. / This section contains all necessary information for building the extension and reviewing its source code, as required by the Mozilla Add-on submission guidelines.
 
-- [nvm](https://github.com/nvm-sh/nvm) (Node Version Manager)
-- [Node.js](https://nodejs.org/) (use the version in `.nvmrc`)
-- [npm](https://www.npmjs.com/) (usually comes with Node.js)
-- A banger of your choice for testing
+### Betriebssystem und Anforderungen der Build-Umgebung / OS and Build Environment Requirements
 
-### Build Instructions
+- **Betriebssystem / OS:** macOS, Linux, or Windows (via WSL or PowerShell).
+- **Node.js:** v20.5.1 (as specified in `.nvmrc`).
+- **npm:** v9.x or higher (included with Node.js v20.5.1).
 
-1. **Clone the repository.**
-2. **Set the Node.js version:**
-   ```bash
-   nvm use
-   ```
-   If you don't have the version installed, run `nvm install` first.
-3. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-4. **Build the extension:**
-   ```bash
-   npm run build
-   ```
-   This will generate the `dist/` directory containing two subdirectories: `chrome/` and `firefox/`.
+### Voraussetzungen / Prerequisites
 
-### Installation in Browser
+1.  **Node Version Manager (nvm):** Recommended to ensure the correct Node.js version is used. [nvm GitHub](https://github.com/nvm-sh/nvm).
+2.  **Node.js & npm:** Installation via nvm:
+    ```bash
+    nvm install 20.5.1
+    nvm use 20.5.1
+    ```
+
+### Schritt-für-Schritt-Bauanleitung zur Erstellung einer exakten Kopie / Step-by-Step Build Instructions to Create an Exact Copy
+
+Befolgen Sie diese Schritte, um die Erweiterung aus dem Quellcode zu erstellen: / Follow these steps to build the extension from source:
+
+1.  **Quellcode extrahieren/klonen / Extract/Clone Source:** Ensure you have the full source tree, including `core/`, `chrome/`, `firefox/`, `package.json`, `tsconfig.json`, and `webpack.config.ts`.
+2.  **Abhängigkeiten installieren / Install Dependencies:** Run the following command in the project root:
+    ```bash
+    npm install
+    ```
+3.  **Erweiterung erstellen / Build the Extension:** Run the build script:
+    ```bash
+    npm run build
+    ```
+    Dieses Skript verwendet `webpack`, um TypeScript-Dateien in JavaScript zu transpilieren und sie für Chrome- und Firefox-Targets zu bündeln. / This script uses `webpack` to transpile TypeScript files into JavaScript and bundle them for Chrome and Firefox targets.
+4.  **Überprüfung / Verification:** The resulting build is located in the `dist/` directory:
+    - `dist/firefox/`: The build intended for Mozilla Firefox.
+    - `dist/chrome/`: The build intended for Google Chrome.
+
+**Hinweis zum Quellcode / Note on Source Code:** Alle Quelldateien (außer externen Bibliotheken in `node_modules`) werden in ihrer ursprünglichen, menschenlesbaren Form bereitgestellt. Kein Teil des Quellcodes ist vor dem Build-Prozess minifiziert oder anderweitig maschinengeneriert. / All source files (except external libraries in `node_modules`) are provided in their original, human-readable form. No part of the source code is minified or otherwise machine-generated prior to the build process.
+
+## Installation im Browser
 
 #### Chrome / Brave / Edge (Chromium based)
 

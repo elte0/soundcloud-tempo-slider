@@ -3,7 +3,10 @@ import * as webpack from 'webpack';
 import * as CopyPlugin from 'copy-webpack-plugin';
 
 const config = (browser: 'chrome' | 'firefox'): webpack.Configuration => ({
-  mode: 'production',
+  mode: 'none',
+  optimization: {
+    minimize: false,
+  },
   entry: {
     page: `./${browser}/page.ts`,
     content: `./${browser}/content.ts`,
