@@ -57,6 +57,7 @@
     height: 2px;
     cursor: pointer;
     -webkit-appearance: none;
+    appearance: none;
     background: rgba(var(--primary-rgb), .15);
 }
 
@@ -69,6 +70,17 @@
     border: 1px solid #ff3300;
     cursor: pointer;
     border-radius: 4px;
+    box-sizing: border-box;
+}
+
+#sc-tempo-slider::-moz-range-thumb {
+    width: 8px;
+    height: 24px;
+    background: #121212;
+    border: 1px solid #ff3300;
+    cursor: pointer;
+    border-radius: 4px;
+    box-sizing: border-box;
 }
 
 #sc-tempo-oof {
