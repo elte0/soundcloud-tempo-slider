@@ -9,14 +9,26 @@
   "permissions": [
     "https://soundcloud.com/*"
   ],
-  "data_collection_permissions": {},
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "@soundcloud-tempo-slider",
+      "data_collection_permissions": {
+        "required": [],
+        "optional": []
+      }
+    }
+  },
   "content_scripts": [
     {
       "matches": [
         "https://soundcloud.com/*"
       ],
-      "js": ["content.js"],
-      "css": ["style.css"],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "style.css"
+      ],
       "run_at": "document_start"
     }
   ],
