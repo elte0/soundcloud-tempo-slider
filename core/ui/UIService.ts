@@ -3,6 +3,8 @@ import {PlaybackService} from "../playback/PlaybackService";
 import {BpmTapperService} from "../bpmTapper/BpmTapperService";
 import {BpmAnalyzerService} from "../bpmAnalyzer/BpmAnalyzerService";
 
+import {AudioElementService} from "../audioElement/AudioElementService";
+
 export class UIService {
     private loadedImages = {
         oofImageURL: ""
@@ -15,7 +17,8 @@ export class UIService {
         private playbackService: PlaybackService,
         private loggingService: LoggingService,
         private bpmTapperService: BpmTapperService,
-        private bpmAnalyzerService: BpmAnalyzerService
+        private bpmAnalyzerService: BpmAnalyzerService,
+        private audioElementService: AudioElementService
     ) {}
 
     init(oofImageURL: string) {
@@ -164,6 +167,13 @@ export class UIService {
         `;
 
         this.bpmAnalyzerService.onBpmAnalysisStart(() => {
+            this.isAnalyzing = true;
+            this.isPendingAnalysis = false;
+            this.updateButtonState(bpmTapper);
+            bpmTapper.innerHTML = spinnerSvg;
+        });
+
+        this.audioElementService.onDownloadStart(() => {
             this.isAnalyzing = true;
             this.isPendingAnalysis = false;
             this.updateButtonState(bpmTapper);

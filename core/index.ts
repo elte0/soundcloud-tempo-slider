@@ -21,7 +21,7 @@ export function runSoundCloudTempoSlider() {
 
     const bpmTapperService = new BpmTapperService(playbackService);
     const bpmAnalyzerService = new BpmAnalyzerService(audioElementRepository, loggingService);
-    const uiService = new UIService(playbackService, loggingService, bpmTapperService, bpmAnalyzerService);
+    const uiService = new UIService(playbackService, loggingService, bpmTapperService, bpmAnalyzerService, audioElementService);
 
     audioElementService.onFullAudioLoaded((buffer) => {
         bpmAnalyzerService.analyzeBuffer(buffer);

@@ -32,13 +32,22 @@ export class AudioElementService {
     private latestPlaylistUrl: string | null = null;
     private fullAudioBuffer: ArrayBuffer | null = null;
     private onFullAudioLoadedListeners: ((buffer: ArrayBuffer) => void)[] = [];
+    private onDownloadStartListeners: (() => void)[] = [];
 
     onFullAudioLoaded(callback: (buffer: ArrayBuffer) => void) {
         this.onFullAudioLoadedListeners.push(callback);
     }
 
+    onDownloadStart(callback: () => void) {
+        this.onDownloadStartListeners.push(callback);
+    }
+
     private notifyFullAudioLoaded(buffer: ArrayBuffer) {
         this.onFullAudioLoadedListeners.forEach(listener => listener(buffer));
+    }
+
+    private notifyDownloadStart() {
+        this.onDownloadStartListeners.forEach(listener => listener());
     }
 
     private setupSegmentCollection() {
@@ -53,6 +62,7 @@ export class AudioElementService {
             }
 
             try {
+                this.notifyDownloadStart();
                 this.loggingService.log(`Fetching playlist: ${this.latestPlaylistUrl}`);
                 const response = await fetch(this.latestPlaylistUrl);
                 const text = await response.text();
