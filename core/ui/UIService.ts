@@ -53,7 +53,13 @@ export class UIService {
         const clampedInitial = Math.max(0.1, Math.min(2, currentRate));
 
         playControlsEl.id = "sc-tempo-playcontrols-wrapper";
-        playControlsEl.insertAdjacentHTML("afterbegin", this.getTemplate(clampedInitial));
+
+        const template = this.getTemplate(clampedInitial);
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(template, "text/html");
+        const fragment = document.createDocumentFragment();
+        Array.from(doc.body.childNodes).forEach(node => fragment.appendChild(node));
+        playControlsEl.insertBefore(fragment, playControlsEl.firstChild);
 
         this.wireSlider(playControlsEl);
         this.wireBpmTapper(playControlsEl);
@@ -142,16 +148,6 @@ export class UIService {
     private wireBpmAnalyzer(container: HTMLElement) {
         const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLButtonElement;
         const spinnerSvg = `
-            <style>
-                @keyframes sc-tempo-spin {
-                    from { transform: rotate(0deg); }
-                    to { transform: rotate(360deg); }
-                }
-                .sc-tempo-spinner {
-                    animation: sc-tempo-spin 1.5s linear infinite;
-                    transform-origin: center;
-                }
-            </style>
             <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" style="vertical-align: middle; display: inline-block;" class="sc-tempo-spinner">
               <g>
                 <circle cx="3" cy="12" r="2" fill="currentColor"/>
@@ -166,18 +162,25 @@ export class UIService {
             </svg>
         `;
 
+        const setSpinner = () => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(spinnerSvg, "text/html");
+            bpmTapper.textContent = "";
+            Array.from(doc.body.childNodes).forEach(node => bpmTapper.appendChild(node));
+        };
+
         this.bpmAnalyzerService.onBpmAnalysisStart(() => {
             this.isAnalyzing = true;
             this.isPendingAnalysis = false;
             this.updateButtonState(bpmTapper);
-            bpmTapper.innerHTML = spinnerSvg;
+            setSpinner();
         });
 
         this.audioElementService.onDownloadStart(() => {
             this.isAnalyzing = true;
             this.isPendingAnalysis = false;
             this.updateButtonState(bpmTapper);
-            bpmTapper.innerHTML = spinnerSvg;
+            setSpinner();
         });
 
         this.bpmAnalyzerService.onBpmStable((bpm) => {
