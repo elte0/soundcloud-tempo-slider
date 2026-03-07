@@ -7,6 +7,9 @@ export class UIService {
     private loadedImages = {
         oofImageURL: ""
     }
+    private isAnalyzing = false;
+    private isPlaying = false;
+    private isPendingAnalysis = false;
 
     constructor(
         private playbackService: PlaybackService,
@@ -52,7 +55,7 @@ export class UIService {
         this.wireSlider(playControlsEl);
         this.wireBpmTapper(playControlsEl);
         this.wireBpmAnalyzer(playControlsEl);
-        this.wireDownloadButton(playControlsEl);
+        this.wirePlaybackState(playControlsEl);
         this.engageOof();
     }
 
@@ -83,9 +86,15 @@ export class UIService {
                 value="${initialRate}"
               />
               <span id="sc-tempo-rate-value" style="width: 48px;">${initialRate.toFixed(2)}×</span>
+            </div>
+            <div id="sc-tempo-tools">
               <button id="sc-tempo-bpm-tapper">TAP</button>
-              <span id="sc-tempo-bpm-analyzer" style="margin-left: 8px; color: orange; font-weight: bold; min-width: 60px; display: inline-block;"></span>
-              <button id="sc-tempo-download" style="margin-left: 8px; display: none;">Download Audio</button>
+              <span id="sc-tempo-tapper-hint">
+                <span id="sc-tempo-tapper-hint-arrow">←</span> 
+                <span id="sc-tempo-taper-hint-text">
+                  When in doubt,<br/>tap tempo
+                </span> 
+              </span>
             </div>
         </div>
       </div>
@@ -128,61 +137,74 @@ export class UIService {
     }
 
     private wireBpmAnalyzer(container: HTMLElement) {
-        const bpmDisplay = container.querySelector("#sc-tempo-bpm-analyzer") as HTMLElement;
-        const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLElement;
+        const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLButtonElement;
+        const spinnerSvg = `
+            <style>
+                @keyframes sc-tempo-spin {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
+                .sc-tempo-spinner {
+                    animation: sc-tempo-spin 1.5s linear infinite;
+                    transform-origin: center;
+                }
+            </style>
+            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" style="vertical-align: middle; display: inline-block;" class="sc-tempo-spinner">
+              <g>
+                <circle cx="3" cy="12" r="2" fill="currentColor"/>
+                <circle cx="21" cy="12" r="2" fill="currentColor"/>
+                <circle cx="12" cy="21" r="2" fill="currentColor"/>
+                <circle cx="12" cy="3" r="2" fill="currentColor"/>
+                <circle cx="5.64" cy="5.64" r="2" fill="currentColor"/>
+                <circle cx="18.36" cy="18.36" r="2" fill="currentColor"/>
+                <circle cx="5.64" cy="18.36" r="2" fill="currentColor"/>
+                <circle cx="18.36" cy="5.64" r="2" fill="currentColor"/>
+              </g>
+            </svg>
+        `;
 
-        // Reset display on play
-        this.playbackService.onPlay(() => {
-            bpmDisplay.textContent = "Auto: ...";
-            bpmDisplay.style.color = "orange";
+        this.bpmAnalyzerService.onBpmAnalysisStart(() => {
+            this.isAnalyzing = true;
+            this.isPendingAnalysis = false;
+            this.updateButtonState(bpmTapper);
+            bpmTapper.innerHTML = spinnerSvg;
         });
 
         this.bpmAnalyzerService.onBpmStable((bpm) => {
+            this.isAnalyzing = false;
+            this.updateButtonState(bpmTapper);
             const roundedBpm = Math.round(bpm);
-            bpmDisplay.textContent = `Auto: ${roundedBpm} ✓`;
-            bpmDisplay.style.color = "green";
             
-            // Also update the tapper button if it hasn't been tapped yet or to sync them
-            if (this.bpmTapperService.getBaseBpm() === null) {
-                const currentRate = this.playbackService.getCurrentRate();
-                bpmTapper.textContent = `${Math.round(roundedBpm * currentRate)} BPM`;
-            }
+            // Update the tapper service
+            this.bpmTapperService.setBaseBpm(roundedBpm);
+
+            // Update the tapper button
+            const currentRate = this.playbackService.getCurrentRate();
+            bpmTapper.textContent = `${Math.round(roundedBpm * currentRate)} BPM`;
         });
     }
 
-    private wireDownloadButton(container: HTMLElement) {
-        const downloadBtn = container.querySelector("#sc-tempo-download") as HTMLElement;
-        const originalText = downloadBtn.textContent;
+    private wirePlaybackState(container: HTMLElement) {
+        const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLButtonElement;
+        
+        // Initial state
+        this.isPlaying = this.playbackService.isAnyPlaying();
+        this.isAnalyzing = this.bpmAnalyzerService.isAnalyzing();
+        this.updateButtonState(bpmTapper);
 
-        downloadBtn.addEventListener("click", () => {
-            if ((window as any).downloadAudio) {
-                (window as any).downloadAudio();
-            } else {
-                this.loggingService.log("Download function not available yet.");
-            }
+        this.playbackService.onPlaybackStateChange((isPlaying) => {
+            this.isPlaying = isPlaying;
+            this.updateButtonState(bpmTapper);
         });
 
-        // Show button and update text based on progress
-        setInterval(() => {
-            const isCollecting = (window as any).isCollectingSegments;
-            const progress = (window as any).downloadProgress;
+        this.playbackService.onTrackChange(() => {
+            this.isPendingAnalysis = true;
+            this.updateButtonState(bpmTapper);
+        });
+    }
 
-            if (isCollecting || progress !== undefined) {
-                downloadBtn.style.display = "inline-block";
-            } else {
-                downloadBtn.style.display = "none";
-            }
-
-            if (progress !== undefined && progress !== null) {
-                downloadBtn.textContent = `Downloading ${progress}%...`;
-                downloadBtn.style.pointerEvents = "none";
-                downloadBtn.style.opacity = "0.7";
-            } else {
-                downloadBtn.textContent = originalText;
-                downloadBtn.style.pointerEvents = "auto";
-                downloadBtn.style.opacity = "1";
-            }
-        }, 1000);
+    private updateButtonState(bpmTapper: HTMLButtonElement) {
+        bpmTapper.disabled = !this.isPlaying || this.isAnalyzing || this.isPendingAnalysis;
     }
 
     private engageOof() {

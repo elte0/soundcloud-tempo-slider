@@ -7,6 +7,7 @@ import {LoggingService} from "../logging/LoggingService";
 export class BpmAnalyzerService {
     private audioContext: AudioContext | null = null;
     private bpmStableCallback: ((bpm: number) => void) | null = null;
+    private bpmAnalysisStartCallback: (() => void) | null = null;
 
     constructor(
         private repository: AudioElementRepository,
@@ -17,6 +18,10 @@ export class BpmAnalyzerService {
 
     async analyzeBuffer(arrayBuffer: ArrayBuffer) {
         this.loggingService.log("BpmAnalyzerService: analyzing full buffer");
+        this.isCurrentlyAnalyzing = true;
+        if (this.bpmAnalysisStartCallback) {
+            this.bpmAnalysisStartCallback();
+        }
         try {
             if (!this.audioContext) {
                 this.audioContext = new AudioContext();
@@ -31,13 +36,16 @@ export class BpmAnalyzerService {
             if (tempos && tempos.length > 0) {
                 const topBpm = tempos[0].tempo;
                 this.loggingService.log(`BpmAnalyzerService: analysis complete. BPM: ${topBpm}`);
+                this.isCurrentlyAnalyzing = false;
                 if (this.bpmStableCallback) {
                     this.bpmStableCallback(topBpm);
                 }
             } else {
+                this.isCurrentlyAnalyzing = false;
                 this.loggingService.log("BpmAnalyzerService: no BPM candidates found in full buffer");
             }
         } catch (error) {
+            this.isCurrentlyAnalyzing = false;
             this.loggingService.log("BpmAnalyzerService: failed to analyze full buffer", error);
         }
     }
@@ -50,4 +58,14 @@ export class BpmAnalyzerService {
     onBpmStable(callback: (bpm: number) => void) {
         this.bpmStableCallback = callback;
     }
+
+    onBpmAnalysisStart(callback: () => void) {
+        this.bpmAnalysisStartCallback = callback;
+    }
+
+    isAnalyzing() {
+        return !!this.bpmAnalysisStartCallback && this.isCurrentlyAnalyzing;
+    }
+
+    private isCurrentlyAnalyzing = false;
 }
