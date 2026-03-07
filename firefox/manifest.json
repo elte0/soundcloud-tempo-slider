@@ -17,17 +17,10 @@
       "js": ["content.js"],
       "css": ["style.css"],
       "run_at": "document_start"
-    },
-    {
-      "matches": [
-        "https://soundcloud.com/*"
-      ],
-      "js": ["page.js"],
-      "css": ["style.css"],
-      "run_at": "document_start"
     }
   ],
   "web_accessible_resources": [
-    "images/oof.png"
+    "images/oof.png",
+    "page.js"
   ]
 }
