@@ -55,4 +55,10 @@ export class BpmTapperService {
     getBaseBpm(): number | null {
         return this.state.baseBpm;
     }
+
+    setBaseBpm(baseBpm: number) {
+        this.state.baseBpm = baseBpm;
+        const currentRate = this.playbackService.getCurrentRate();
+        this.state.currentBpm = baseBpm * currentRate;
+    }
 }

@@ -4,6 +4,7 @@ import {LoggingService} from "./logging/LoggingService";
 import {PlaybackService} from "./playback/PlaybackService";
 import {UIService} from "./ui/UIService";
 import {BpmTapperService} from "./bpmTapper/BpmTapperService";
+import {BpmAnalyzerService} from "./bpmAnalyzer/BpmAnalyzerService";
 
 export function runSoundCloudTempoSlider() {
     /**
@@ -19,7 +20,12 @@ export function runSoundCloudTempoSlider() {
     const playbackService = new PlaybackService(loggingService, audioElementRepository);
 
     const bpmTapperService = new BpmTapperService(playbackService);
-    const uiService = new UIService(playbackService, loggingService, bpmTapperService);
+    const bpmAnalyzerService = new BpmAnalyzerService(audioElementRepository, loggingService);
+    const uiService = new UIService(playbackService, loggingService, bpmTapperService, bpmAnalyzerService);
+
+    audioElementService.onFullAudioLoaded((buffer) => {
+        bpmAnalyzerService.analyzeBuffer(buffer);
+    });
 
     window.addEventListener("message", (event) => {
         if (event.source !== window || event.data?.source !== "soundcloud-tempo-slider") return;

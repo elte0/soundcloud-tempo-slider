@@ -1,16 +1,21 @@
 import {LoggingService} from "../logging/LoggingService";
 import {PlaybackService} from "../playback/PlaybackService";
 import {BpmTapperService} from "../bpmTapper/BpmTapperService";
+import {BpmAnalyzerService} from "../bpmAnalyzer/BpmAnalyzerService";
 
 export class UIService {
     private loadedImages = {
         oofImageURL: ""
     }
+    private isAnalyzing = false;
+    private isPlaying = false;
+    private isPendingAnalysis = false;
 
     constructor(
         private playbackService: PlaybackService,
         private loggingService: LoggingService,
-        private bpmTapperService: BpmTapperService
+        private bpmTapperService: BpmTapperService,
+        private bpmAnalyzerService: BpmAnalyzerService
     ) {}
 
     init(oofImageURL: string) {
@@ -49,6 +54,8 @@ export class UIService {
 
         this.wireSlider(playControlsEl);
         this.wireBpmTapper(playControlsEl);
+        this.wireBpmAnalyzer(playControlsEl);
+        this.wirePlaybackState(playControlsEl);
         this.engageOof();
     }
 
@@ -79,7 +86,15 @@ export class UIService {
                 value="${initialRate}"
               />
               <span id="sc-tempo-rate-value" style="width: 48px;">${initialRate.toFixed(2)}×</span>
+            </div>
+            <div id="sc-tempo-tools">
               <button id="sc-tempo-bpm-tapper">TAP</button>
+              <span id="sc-tempo-tapper-hint">
+                <span id="sc-tempo-tapper-hint-arrow">←</span> 
+                <span id="sc-tempo-taper-hint-text">
+                  When in doubt,<br/>tap tempo
+                </span> 
+              </span>
             </div>
         </div>
       </div>
@@ -119,6 +134,77 @@ export class UIService {
                 bpmTapper.textContent = Math.round(currentBpm) + " BPM";
             }
         });
+    }
+
+    private wireBpmAnalyzer(container: HTMLElement) {
+        const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLButtonElement;
+        const spinnerSvg = `
+            <style>
+                @keyframes sc-tempo-spin {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                }
+                .sc-tempo-spinner {
+                    animation: sc-tempo-spin 1.5s linear infinite;
+                    transform-origin: center;
+                }
+            </style>
+            <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" style="vertical-align: middle; display: inline-block;" class="sc-tempo-spinner">
+              <g>
+                <circle cx="3" cy="12" r="2" fill="currentColor"/>
+                <circle cx="21" cy="12" r="2" fill="currentColor"/>
+                <circle cx="12" cy="21" r="2" fill="currentColor"/>
+                <circle cx="12" cy="3" r="2" fill="currentColor"/>
+                <circle cx="5.64" cy="5.64" r="2" fill="currentColor"/>
+                <circle cx="18.36" cy="18.36" r="2" fill="currentColor"/>
+                <circle cx="5.64" cy="18.36" r="2" fill="currentColor"/>
+                <circle cx="18.36" cy="5.64" r="2" fill="currentColor"/>
+              </g>
+            </svg>
+        `;
+
+        this.bpmAnalyzerService.onBpmAnalysisStart(() => {
+            this.isAnalyzing = true;
+            this.isPendingAnalysis = false;
+            this.updateButtonState(bpmTapper);
+            bpmTapper.innerHTML = spinnerSvg;
+        });
+
+        this.bpmAnalyzerService.onBpmStable((bpm) => {
+            this.isAnalyzing = false;
+            this.updateButtonState(bpmTapper);
+            const roundedBpm = Math.round(bpm);
+            
+            // Update the tapper service
+            this.bpmTapperService.setBaseBpm(roundedBpm);
+
+            // Update the tapper button
+            const currentRate = this.playbackService.getCurrentRate();
+            bpmTapper.textContent = `${Math.round(roundedBpm * currentRate)} BPM`;
+        });
+    }
+
+    private wirePlaybackState(container: HTMLElement) {
+        const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLButtonElement;
+        
+        // Initial state
+        this.isPlaying = this.playbackService.isAnyPlaying();
+        this.isAnalyzing = this.bpmAnalyzerService.isAnalyzing();
+        this.updateButtonState(bpmTapper);
+
+        this.playbackService.onPlaybackStateChange((isPlaying) => {
+            this.isPlaying = isPlaying;
+            this.updateButtonState(bpmTapper);
+        });
+
+        this.playbackService.onTrackChange(() => {
+            this.isPendingAnalysis = true;
+            this.updateButtonState(bpmTapper);
+        });
+    }
+
+    private updateButtonState(bpmTapper: HTMLButtonElement) {
+        bpmTapper.disabled = !this.isPlaying || this.isAnalyzing || this.isPendingAnalysis;
     }
 
     private engageOof() {

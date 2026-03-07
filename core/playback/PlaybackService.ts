@@ -27,6 +27,35 @@ export class PlaybackService {
         }
     }
 
+    private onPlayListeners: (() => void)[] = [];
+    private onPlaybackStateChangeListeners: ((isPlaying: boolean) => void)[] = [];
+
+    onPlay(callback: () => void) {
+        this.onPlayListeners.push(callback);
+    }
+
+    onPlaybackStateChange(callback: (isPlaying: boolean) => void) {
+        this.onPlaybackStateChangeListeners.push(callback);
+    }
+
+    onTrackChange(callback: () => void) {
+        this.onTrackChangeListeners.push(callback);
+    }
+
+    private onTrackChangeListeners: (() => void)[] = [];
+
+    private notifyOnPlay() {
+        this.onPlayListeners.forEach(listener => listener());
+    }
+
+    private notifyPlaybackStateChange(isPlaying: boolean) {
+        this.onPlaybackStateChangeListeners.forEach(listener => listener(isPlaying));
+    }
+
+    private notifyTrackChange() {
+        this.onTrackChangeListeners.forEach(listener => listener());
+    }
+
     private enforcePlaybackRateOnAudioElement(audioElement: HTMLAudioElement) {
         const currentRate = this.getCurrentRate();
         this.setPlaybackRateOnAudioElement(audioElement, currentRate);
@@ -34,9 +63,23 @@ export class PlaybackService {
         const onPlay = () => {
             const latestRate = this.getCurrentRate();
             this.setPlaybackRateOnAudioElement(audioElement, latestRate);
+            this.notifyOnPlay();
+            this.notifyPlaybackStateChange(true);
+        };
+
+        const onPause = () => {
+            this.notifyPlaybackStateChange(false);
         };
 
         audioElement.addEventListener("play", onPlay, {passive: true});
+        audioElement.addEventListener("pause", onPause, {passive: true});
+        audioElement.addEventListener("ended", onPause, {passive: true});
+        audioElement.addEventListener("loadstart", () => this.notifyTrackChange(), {passive: true});
+    }
+
+    isAnyPlaying(): boolean {
+        const elements = this.audioElementsRepository.getAll();
+        return elements.some(el => !el.paused && !el.ended);
     }
 
     private setPlaybackRateOnAudioElement(audioElement: HTMLAudioElement, playbackRate: number) {
