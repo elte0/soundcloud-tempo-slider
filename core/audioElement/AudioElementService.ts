@@ -29,7 +29,7 @@ export class AudioElementService {
     }
 
     private segmentBuffers: ArrayBuffer[] = [];
-    private latestPlaylistUrl: string | null = null;
+    private capturedPlaylistUrls: string[] = [];
     private fullAudioBuffer: ArrayBuffer | null = null;
     private isWaitingForPlaylist = false;
     private playlistUrlMap: Map<string, string> = new Map();
@@ -57,7 +57,7 @@ export class AudioElementService {
     private setupSegmentCollection() {
         (window as any).isCollectingSegments = false;
         (window as any).downloadAudio = async (silent: boolean = false, playlistUrl?: string) => {
-            const urlToFetch = playlistUrl || this.latestPlaylistUrl;
+            const urlToFetch = playlistUrl || this.capturedPlaylistUrls[0];
             if (!urlToFetch) {
                 if (!silent) {
                     this.loggingService.log("No playlist URL found. Try playing a track.");
@@ -172,6 +172,15 @@ export class AudioElementService {
         };
     }
 
+    private addCapturedPlaylistUrl(url: string) {
+        // Only keep the last 5 unique playlist URLs
+        if (this.capturedPlaylistUrls[0] === url) return;
+        this.capturedPlaylistUrls.unshift(url);
+        if (this.capturedPlaylistUrls.length > 5) {
+            this.capturedPlaylistUrls.pop();
+        }
+    }
+
     private interceptFetch() {
         const originalFetch = window.fetch;
         const self = this;
@@ -179,12 +188,10 @@ export class AudioElementService {
             const url = typeof args[0] === 'string' ? args[0] : args[0].url;
             if (url.includes("playlist.m3u8")) {
                 self.loggingService.log("Captured playlist URL:", url);
-                self.latestPlaylistUrl = url;
-                self.segmentBuffers = [];
-                self.fullAudioBuffer = null;
+                self.addCapturedPlaylistUrl(url);
                 (window as any).isCollectingSegments = true;
                 
-                if (self.isWaitingForPlaylist) {
+                if (self.isWaitingForPlaylist && url !== self.lastAttemptedPlaylistUrl) {
                     self.loggingService.log("Captured playlist URL while waiting. Triggering download.");
                     self.isWaitingForPlaylist = false;
                     (window as any).downloadAudio(true, url);
@@ -204,12 +211,10 @@ export class AudioElementService {
             const urlString = url.toString();
             if (urlString.includes("playlist.m3u8")) {
                 self.loggingService.log("Captured playlist URL via XHR:", urlString);
-                self.latestPlaylistUrl = urlString;
-                self.segmentBuffers = [];
-                self.fullAudioBuffer = null;
+                self.addCapturedPlaylistUrl(urlString);
                 (window as any).isCollectingSegments = true;
 
-                if (self.isWaitingForPlaylist) {
+                if (self.isWaitingForPlaylist && urlString !== self.lastAttemptedPlaylistUrl) {
                     self.loggingService.log("Captured playlist URL via XHR while waiting. Triggering download.");
                     self.isWaitingForPlaylist = false;
                     (window as any).downloadAudio(true, urlString);
@@ -274,12 +279,10 @@ export class AudioElementService {
         const isCleared = !newSrc;
 
         if (isBlob || isCleared) {
-            this.loggingService.log(`Resetting state for ${isBlob ? 'new blob track' : 'cleared source'}.`);
-            this.latestPlaylistUrl = null;
+            this.loggingService.log(`Resetting track-specific state for ${isBlob ? 'new blob track' : 'cleared source'}.`);
             this.fullAudioBuffer = null;
             this.segmentBuffers = [];
             this.isWaitingForPlaylist = false;
-            this.lastAttemptedPlaylistUrl = null;
             // activeAudioSrc will be updated by the caller if needed
         } else {
             this.loggingService.log("Non-blob source detected. Not resetting state yet.");
@@ -301,12 +304,14 @@ export class AudioElementService {
             }
 
             if (!this.fullAudioBuffer) {
-                const playlistUrl = this.latestPlaylistUrl;
+                // Find a non-stale playlist URL from our history
+                const playlistUrl = this.capturedPlaylistUrls.find(url => url !== this.lastAttemptedPlaylistUrl);
+                
                 if (playlistUrl) {
-                    this.loggingService.log("Track started playing, triggering silent download for BPM analysis...");
+                    this.loggingService.log("Track started playing, found non-stale playlist URL. Triggering download.");
                     (window as any).downloadAudio(true, playlistUrl);
                 } else {
-                    this.loggingService.log("Play detected but no playlist URL yet. Waiting...");
+                    this.loggingService.log("Play detected but no non-stale playlist URL available yet. Waiting...");
                     this.isWaitingForPlaylist = true;
                 }
             }
