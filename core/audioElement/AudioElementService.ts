@@ -31,6 +31,10 @@ export class AudioElementService {
     private segmentBuffers: ArrayBuffer[] = [];
     private latestPlaylistUrl: string | null = null;
     private fullAudioBuffer: ArrayBuffer | null = null;
+    private isWaitingForPlaylist = false;
+    private playlistUrlMap: Map<string, string> = new Map();
+    private activeAudioSrc: string | null = null;
+    private lastAttemptedPlaylistUrl: string | null = null;
     private onFullAudioLoadedListeners: ((buffer: ArrayBuffer) => void)[] = [];
     private onDownloadStartListeners: (() => void)[] = [];
 
@@ -52,8 +56,9 @@ export class AudioElementService {
 
     private setupSegmentCollection() {
         (window as any).isCollectingSegments = false;
-        (window as any).downloadAudio = async (silent: boolean = false) => {
-            if (!this.latestPlaylistUrl) {
+        (window as any).downloadAudio = async (silent: boolean = false, playlistUrl?: string) => {
+            const urlToFetch = playlistUrl || this.latestPlaylistUrl;
+            if (!urlToFetch) {
                 if (!silent) {
                     this.loggingService.log("No playlist URL found. Try playing a track.");
                     alert("No playlist URL found. Please start playing a track first.");
@@ -62,14 +67,20 @@ export class AudioElementService {
             }
 
             try {
+                if (urlToFetch === this.lastAttemptedPlaylistUrl && silent) {
+                    this.loggingService.log("BPM download already in progress for this URL. Skipping.");
+                    return null;
+                }
+                this.lastAttemptedPlaylistUrl = urlToFetch;
+
                 this.notifyDownloadStart();
-                this.loggingService.log(`Fetching playlist: ${this.latestPlaylistUrl}`);
-                const response = await fetch(this.latestPlaylistUrl);
+                this.loggingService.log(`Fetching playlist: ${urlToFetch}`);
+                const response = await fetch(urlToFetch);
                 const text = await response.text();
                 
                 // Simple M3U8 parsing for segment URLs and init segments
                 const lines = text.split('\n');
-                const baseUrl = this.latestPlaylistUrl.substring(0, this.latestPlaylistUrl.lastIndexOf('/') + 1);
+                const baseUrl = urlToFetch.substring(0, urlToFetch.lastIndexOf('/') + 1);
                 const segmentUrls: string[] = [];
                 let initSegmentUrl: string | null = null;
 
@@ -172,6 +183,12 @@ export class AudioElementService {
                 self.segmentBuffers = [];
                 self.fullAudioBuffer = null;
                 (window as any).isCollectingSegments = true;
+                
+                if (self.isWaitingForPlaylist) {
+                    self.loggingService.log("Captured playlist URL while waiting. Triggering download.");
+                    self.isWaitingForPlaylist = false;
+                    (window as any).downloadAudio(true, url);
+                }
             }
             if (url.includes(".mp3") || url.includes(".m4a") || url.includes(".ogg") || url.includes("cf-hls")) {
                 self.loggingService.log("Fetch request for audio-related URL:", url);
@@ -191,6 +208,12 @@ export class AudioElementService {
                 self.segmentBuffers = [];
                 self.fullAudioBuffer = null;
                 (window as any).isCollectingSegments = true;
+
+                if (self.isWaitingForPlaylist) {
+                    self.loggingService.log("Captured playlist URL via XHR while waiting. Triggering download.");
+                    self.isWaitingForPlaylist = false;
+                    (window as any).downloadAudio(true, urlString);
+                }
             }
             if (urlString.includes(".mp3") || urlString.includes(".m4a") || urlString.includes(".ogg") || urlString.includes("cf-hls")) {
                 self.loggingService.log("XHR request for audio-related URL:", urlString);
@@ -246,13 +269,46 @@ export class AudioElementService {
         }
     }
 
+    private resetState(newSrc: string | null) {
+        const isBlob = newSrc && newSrc.startsWith('blob:');
+        const isCleared = !newSrc;
+
+        if (isBlob || isCleared) {
+            this.loggingService.log(`Resetting state for ${isBlob ? 'new blob track' : 'cleared source'}.`);
+            this.latestPlaylistUrl = null;
+            this.fullAudioBuffer = null;
+            this.segmentBuffers = [];
+            this.isWaitingForPlaylist = false;
+            this.lastAttemptedPlaylistUrl = null;
+            // activeAudioSrc will be updated by the caller if needed
+        } else {
+            this.loggingService.log("Non-blob source detected. Not resetting state yet.");
+        }
+    }
+
     private handleAudioElement(audioElement: HTMLAudioElement) {
         this.loggingService.log("found soundcloud player audio element", audioElement);
 
         audioElement.addEventListener('play', () => {
-            if (this.latestPlaylistUrl && !this.fullAudioBuffer) {
-                this.loggingService.log("Track started playing, triggering silent download for BPM analysis...");
-                (window as any).downloadAudio(true);
+            const currentSrc = audioElement.src;
+            
+            // If the src has changed since our last active track, we MUST reset state
+            // even if loadstart hasn't fired yet.
+            if (currentSrc !== this.activeAudioSrc) {
+                this.loggingService.log("Play event detected track change before loadstart. Resetting state.");
+                this.resetState(currentSrc);
+                this.activeAudioSrc = currentSrc;
+            }
+
+            if (!this.fullAudioBuffer) {
+                const playlistUrl = this.latestPlaylistUrl;
+                if (playlistUrl) {
+                    this.loggingService.log("Track started playing, triggering silent download for BPM analysis...");
+                    (window as any).downloadAudio(true, playlistUrl);
+                } else {
+                    this.loggingService.log("Play detected but no playlist URL yet. Waiting...");
+                    this.isWaitingForPlaylist = true;
+                }
             }
         }, { passive: true });
 
@@ -272,6 +328,18 @@ export class AudioElementService {
         events.forEach(event => {
             audioElement.addEventListener(event, () => {
                 logState(event);
+                if (event === "loadstart") {
+                    const newSrc = audioElement.src;
+                    const isNewTrack = !newSrc || !this.activeAudioSrc || (newSrc !== this.activeAudioSrc);
+
+                    if (isNewTrack) {
+                        this.loggingService.log("Loadstart detected track change. Resetting state.");
+                        this.resetState(newSrc);
+                        this.activeAudioSrc = newSrc;
+                    } else {
+                        this.loggingService.log("Loadstart for current active track. Ignoring reset.");
+                    }
+                }
             });
         });
 
@@ -285,6 +353,15 @@ export class AudioElementService {
                 },
                 set(value) {
                     self.loggingService.log("audio element src set", value);
+                    
+                    // Proactively reset if the src is actually changing to a new blob or being cleared
+                    if (value !== self.activeAudioSrc) {
+                        self.loggingService.log("src set detected track change. Proactively resetting state.");
+                        self.resetState(value);
+                        // We don't set activeAudioSrc here yet, we wait for play/loadstart 
+                        // to be sure it's the track that will actually play.
+                    }
+                    
                     originalSrc.set?.call(this, value);
                     logState("srcChange");
                 },
