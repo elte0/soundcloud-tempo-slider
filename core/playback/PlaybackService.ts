@@ -88,8 +88,13 @@ export class PlaybackService {
     }
 
     getCurrentRate(): number {
-        const currentRateRaw = Number(localStorage.getItem(STORAGE_KEY));
-        return Number.isFinite(currentRateRaw) ? currentRateRaw : 1;
+        const storedValue = localStorage.getItem(STORAGE_KEY);
+        if (storedValue === null) {
+            return 1;
+        }
+
+        const currentRateRaw = Number(storedValue);
+        return (Number.isFinite(currentRateRaw) && currentRateRaw > 0) ? currentRateRaw : 1;
     }
 
     setRate(rate: number) {
