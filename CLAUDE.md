@@ -42,6 +42,8 @@ firefox/                    Firefox entry points + Manifest V2
   content.ts / page.ts
 webpack.config.ts           Builds both targets into dist/chrome and dist/firefox (unminified)
 .gitlab-ci.yml              LEGACY: GitLab is no longer used; this pipeline does not run
+.github/workflows/          chrome-web-store-release.yml: tag-triggered Chrome Web Store release
+.github/scripts/            Release helpers (version check, Chrome Web Store upload/publish)
 .idea/                      JetBrains project files (committed)
 ```
 
@@ -85,6 +87,7 @@ npm run build      # webpack -> dist/chrome and dist/firefox
 ```
 
 There is no dev server, linter or test suite. `npm run build` is the only automated check: run it after changes.
+The only CI is the tag-triggered release workflow (see Release process).
 
 ## Testing
 
@@ -113,6 +116,31 @@ pure logic (e.g. BPM tapper math) would be possible but none exist yet.
    - `chrome/manifest.json`
    - `firefox/manifest.json`
    - the hardcoded credits string in `core/ui/UIService.ts` (`SC TEMPO x.y.z`)
-2. `npm run build` and zip the contents of `dist/chrome` (and `dist/firefox` once Firefox is published).
-3. Tag the release commit `vX.Y.Z` and push the tag.
-4. Upload to the **Chrome Web Store tester listing** first, verify, then to the **public listing**.
+2. Tag the release commit `vX.Y.Z` and push the tag (`git tag v1.2.3 && git push origin v1.2.3`).
+3. The tag starts `.github/workflows/chrome-web-store-release.yml`:
+   - **build**: `.github/scripts/check-version.mjs` fails the run if any of the five versions differs from the tag,
+     then `npm ci`, `npm run build` and zip the contents of `dist/chrome` (kept as the run's artifact).
+   - **tester**: uploads the ZIP to the **tester listing** and submits it for publishing.
+   - **production**: waits for manual approval on the `chrome-web-store-production` environment, then does the same
+     for the **public listing**. Approve only after Google has reviewed the tester version and it works.
+   Every submission still goes through Google's review; the workflow only submits it.
+4. Firefox is not automated yet: zip `dist/firefox` by hand once it is published.
+
+If the workflow fails after the tester upload, fix the cause and re-run the failed jobs. The store rejects an upload
+whose version is not higher than the published one, and an upload while the item is still pending review.
+
+### Chrome Web Store API setup
+
+`.github/scripts/chrome-web-store-publish.mjs` uses the [Chrome Web Store API v2](https://developer.chrome.com/docs/webstore/api)
+with a Google Cloud service account (JWT grant, no dependencies). One-time setup:
+
+- Google Cloud project with the **Chrome Web Store API** enabled, and a service account with a JSON key.
+- The service account's email added in the Chrome Web Store Developer Dashboard (Account section). Only one
+  service account per publisher; both listings must belong to that publisher.
+- GitHub repository secrets: `CWS_SERVICE_ACCOUNT_KEY` (the whole JSON key) and `CWS_PUBLISHER_ID`
+  (Developer Dashboard, Publisher > Settings).
+- GitHub environments: `chrome-web-store-tester` (no rules) and `chrome-web-store-production`
+  (required reviewer: the maintainer).
+
+The item IDs (tester `jbegnfgmbedlegimandbmpnkpkeigdjo`, public `ddifepdkefkogfmfngambefaidbdbche`) are not secret
+and live in the workflow file.

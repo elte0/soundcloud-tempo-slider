@@ -1,0 +1,94 @@
+# Releases the Chrome extension to the Chrome Web Store when a version tag (vX.Y.Z) is pushed:
+#   1. build:      check the tag against all version numbers, build, zip dist/chrome
+#   2. tester:     upload + publish to the tester listing
+#   3. production: upload + publish to the public listing, after manual approval
+#                  (required reviewers on the "chrome-web-store-production" environment)
+# Setup (secrets, environments, service account) is described in CLAUDE.md under "Release process".
+
+name: Chrome Web Store release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-web-store-release
+  cancel-in-progress: false
+
+env:
+  TESTER_ITEM_ID: jbegnfgmbedlegimandbmpnkpkeigdjo
+  PRODUCTION_ITEM_ID: ddifepdkefkogfmfngambefaidbdbche
+  ZIP_NAME: soundcloud-tempo-slider-chrome-${{ github.ref_name }}.zip
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Check that the tag matches all version numbers
+        run: node .github/scripts/check-version.mjs "${{ github.ref_name }}"
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Zip dist/chrome
+        run: cd dist/chrome && zip -r "$GITHUB_WORKSPACE/$ZIP_NAME" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chrome-extension
+          path: ${{ env.ZIP_NAME }}
+          if-no-files-found: error
+
+  tester:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: chrome-web-store-tester
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: chrome-extension
+
+      - name: Upload and publish to the tester listing
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+        run: node .github/scripts/chrome-web-store-publish.mjs "$TESTER_ITEM_ID" "$ZIP_NAME"
+
+  production:
+    needs: tester
+    runs-on: ubuntu-latest
+    environment: chrome-web-store-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: chrome-extension
+
+      - name: Upload and publish to the public listing
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+        run: node .github/scripts/chrome-web-store-publish.mjs "$PRODUCTION_ITEM_ID" "$ZIP_NAME"
