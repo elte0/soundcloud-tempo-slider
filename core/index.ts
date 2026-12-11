@@ -5,6 +5,7 @@ import {PlaybackService} from "./playback/PlaybackService";
 import {UIService} from "./ui/UIService";
 import {BpmTapperService} from "./bpmTapper/BpmTapperService";
 import {BpmAnalyzerService} from "./bpmAnalyzer/BpmAnalyzerService";
+import {BPM_ANALYZER_ENABLED} from "./features";
 
 export function runSoundCloudTempoSlider() {
     /**
@@ -15,17 +16,23 @@ export function runSoundCloudTempoSlider() {
     loggingService.log("initializing")
 
     const audioElementRepository = new AudioElementRepository();
-    const audioElementService = new AudioElementService(audioElementRepository, loggingService);
+    const audioElementService = new AudioElementService(audioElementRepository, loggingService, BPM_ANALYZER_ENABLED);
 
     const playbackService = new PlaybackService(loggingService, audioElementRepository);
 
     const bpmTapperService = new BpmTapperService(playbackService);
-    const bpmAnalyzerService = new BpmAnalyzerService(audioElementRepository, loggingService);
+    const bpmAnalyzerService = BPM_ANALYZER_ENABLED
+        ? new BpmAnalyzerService(audioElementRepository, loggingService)
+        : null;
     const uiService = new UIService(playbackService, loggingService, bpmTapperService, bpmAnalyzerService, audioElementService);
 
-    audioElementService.onFullAudioLoaded((buffer) => {
-        bpmAnalyzerService.analyzeBuffer(buffer);
-    });
+    if (bpmAnalyzerService) {
+        audioElementService.onFullAudioLoaded((buffer) => {
+            bpmAnalyzerService.analyzeBuffer(buffer);
+        });
+    } else {
+        loggingService.log("BPM analyzer disabled");
+    }
 
     window.addEventListener("message", (event) => {
         if (event.source !== window || event.data?.source !== "soundcloud-tempo-slider") return;

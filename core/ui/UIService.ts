@@ -17,7 +17,7 @@ export class UIService {
         private playbackService: PlaybackService,
         private loggingService: LoggingService,
         private bpmTapperService: BpmTapperService,
-        private bpmAnalyzerService: BpmAnalyzerService,
+        private bpmAnalyzerService: BpmAnalyzerService | null,
         private audioElementService: AudioElementService
     ) {}
 
@@ -63,7 +63,9 @@ export class UIService {
 
         this.wireSlider(playControlsEl);
         this.wireBpmTapper(playControlsEl);
-        this.wireBpmAnalyzer(playControlsEl);
+        if (this.bpmAnalyzerService) {
+            this.wireBpmAnalyzer(playControlsEl, this.bpmAnalyzerService);
+        }
         this.wirePlaybackState(playControlsEl);
         this.engageOof();
     }
@@ -145,7 +147,7 @@ export class UIService {
         });
     }
 
-    private wireBpmAnalyzer(container: HTMLElement) {
+    private wireBpmAnalyzer(container: HTMLElement, bpmAnalyzerService: BpmAnalyzerService) {
         const bpmTapper = container.querySelector("#sc-tempo-bpm-tapper") as HTMLButtonElement;
         const spinnerSvg = `
             <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" style="vertical-align: middle; display: inline-block;" class="sc-tempo-spinner">
@@ -169,7 +171,7 @@ export class UIService {
             Array.from(doc.body.childNodes).forEach(node => bpmTapper.appendChild(node));
         };
 
-        this.bpmAnalyzerService.onBpmAnalysisStart(() => {
+        bpmAnalyzerService.onBpmAnalysisStart(() => {
             this.isAnalyzing = true;
             this.isPendingAnalysis = false;
             this.updateButtonState(bpmTapper);
@@ -183,7 +185,7 @@ export class UIService {
             setSpinner();
         });
 
-        this.bpmAnalyzerService.onBpmStable((bpm) => {
+        bpmAnalyzerService.onBpmStable((bpm) => {
             this.isAnalyzing = false;
             this.updateButtonState(bpmTapper);
             const roundedBpm = Math.round(bpm);
@@ -202,7 +204,7 @@ export class UIService {
         
         // Initial state
         this.isPlaying = this.playbackService.isAnyPlaying();
-        this.isAnalyzing = this.bpmAnalyzerService.isAnalyzing();
+        this.isAnalyzing = this.bpmAnalyzerService?.isAnalyzing() ?? false;
         this.updateButtonState(bpmTapper);
 
         this.playbackService.onPlaybackStateChange((isPlaying) => {
@@ -210,10 +212,13 @@ export class UIService {
             this.updateButtonState(bpmTapper);
         });
 
-        this.playbackService.onTrackChange(() => {
-            this.isPendingAnalysis = true;
-            this.updateButtonState(bpmTapper);
-        });
+        if (this.bpmAnalyzerService) {
+            // Keep TAP disabled until the analysis of the new track has started.
+            this.playbackService.onTrackChange(() => {
+                this.isPendingAnalysis = true;
+                this.updateButtonState(bpmTapper);
+            });
+        }
     }
 
     private updateButtonState(bpmTapper: HTMLButtonElement) {
