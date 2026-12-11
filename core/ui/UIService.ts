@@ -82,7 +82,7 @@ export class UIService {
       <div class="playControls__wrapper l-container l-fullwidth">
         <div id="sc-tempo-rate-ui" role="contentinfo" class="playControls__elements">
             <a id="sc-tempo-credits" href="https://soundcloud.com/ben-marek-berlin"> 
-                SC TEMPO 0.3.5
+                SC TEMPO 0.3.6
                 <br/>
                 BY BEN MAREK
             </a>
@@ -100,17 +100,24 @@ export class UIService {
             </div>
             <div id="sc-tempo-tools">
               <button id="sc-tempo-bpm-tapper">TAP</button>
+              ${this.bpmAnalyzerService ? this.getTapperHintTemplate() : ""}
+            </div>
+        </div>
+      </div>
+    </section>
+  `;
+    }
+
+    // The hint only makes sense next to automatic BPM detection, so it is left out without the analyzer.
+    private getTapperHintTemplate(): string {
+        return `
               <span id="sc-tempo-tapper-hint">
                 <span id="sc-tempo-tapper-hint-arrow">←</span> 
                 <span id="sc-tempo-taper-hint-text">
                   When in doubt,<br/>tap tempo
                 </span> 
               </span>
-            </div>
-        </div>
-      </div>
-    </section>
-  `;
+        `;
     }
 
     private wireSlider(container: HTMLElement) {
