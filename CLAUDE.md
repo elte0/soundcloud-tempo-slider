@@ -25,6 +25,7 @@ Distribution:
 ```
 core/                       Shared extension logic (TypeScript), runs in the page's MAIN world
   index.ts                  runSoundCloudTempoSlider(): wires all services together (manual DI)
+  features.ts               Build-time switches (BPM_ANALYZER_ENABLED: off = no network/MediaSource patching)
   audioElement/             Intercepts <audio> creation, fetch/XHR (HLS playlist capture), MediaSource;
                             downloads full track segments for BPM analysis
   playback/                 PlaybackService: playback rate get/set/persist, play/pause/track-change events

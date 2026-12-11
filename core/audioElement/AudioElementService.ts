@@ -4,7 +4,8 @@ import {AudioElementRepository} from "./AudioElementRepository";
 export class AudioElementService {
     constructor(
         private repository: AudioElementRepository,
-        private loggingService: LoggingService
+        private loggingService: LoggingService,
+        private bpmCaptureEnabled: boolean = true
     ){
         this.repository = repository;
         this.loggingService = loggingService;
@@ -21,6 +22,10 @@ export class AudioElementService {
     run() {
         this.loggingService.log("intercepting createElement")
         Document.prototype.createElement = this.createCreateElementInterceptor(this.handleAudioElement.bind(this));
+        if (!this.bpmCaptureEnabled) {
+            // Without BPM analysis there is nothing to capture: leave SoundCloud's network and MediaSource alone.
+            return;
+        }
         this.interceptObjectURL();
         this.interceptMediaSource();
         this.interceptFetch();
@@ -291,6 +296,12 @@ export class AudioElementService {
 
     private handleAudioElement(audioElement: HTMLAudioElement) {
         this.loggingService.log("found soundcloud player audio element", audioElement);
+
+        if (!this.bpmCaptureEnabled) {
+            // Only register the element so the playback rate can be applied; no track tracking or src patching.
+            this.addAudioElement(audioElement);
+            return;
+        }
 
         audioElement.addEventListener('play', () => {
             const currentSrc = audioElement.src;
