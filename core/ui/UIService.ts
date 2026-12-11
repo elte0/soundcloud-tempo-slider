@@ -82,7 +82,7 @@ export class UIService {
       <div class="playControls__wrapper l-container l-fullwidth">
         <div id="sc-tempo-rate-ui" role="contentinfo" class="playControls__elements">
             <a id="sc-tempo-credits" href="https://soundcloud.com/ben-marek-berlin"> 
-                SC TEMPO 0.3.5
+                SC TEMPO 0.3.6
                 <br/>
                 BY BEN MAREK
             </a>
